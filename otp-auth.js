@@ -25,11 +25,15 @@
   function getServerBaseUrl() {
     const configured = (getConfig().otpServerUrl || '').trim().replace(/\/+$/, '');
     if (configured) return configured;
-    const { hostname, protocol, origin } = window.location;
+    const { hostname, port, protocol, origin } = window.location;
     if (hostname === 'localhost' || hostname === '127.0.0.1') {
-      return origin;
+      return port === '3000' ? origin : 'http://127.0.0.1:3000';
     }
-    if (protocol === 'file:' || hostname === '' || hostname === 'appassets.androidplatform.net') {
+    if (
+      protocol !== 'https:' ||
+      hostname === 'appassets.androidplatform.net' ||
+      hostname === ''
+    ) {
       return 'http://127.0.0.1:3000';
     }
     return '';
@@ -119,7 +123,7 @@
     const baseUrl = getServerBaseUrl();
     if (!baseUrl) {
       throw new Error(
-        'Google OTP Server URL is not added yet. Deploy google-apps-script/Code.gs and paste its /exec URL into firebase-config.js.'
+        'OTP server is not deployed for GitHub Pages yet. Test locally at http://localhost:3000, or deploy server/ on Render and add otpServerUrl in firebase-config.js.'
       );
     }
 

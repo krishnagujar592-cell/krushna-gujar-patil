@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: krushna-gmail-otp-server
+    runtime: node
+    rootDir: server
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: PORT
+        value: 10000
+      - key: OTP_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        value: https://krishnagujar592-cell.github.io
+      - key: GMAIL_USER
+        value: krushnagujar555@gmail.com
+      - key: GMAIL_APP_PASSWORD
+        sync: false
+      - key: OTP_DEV_MODE
+        value: "false"
