@@ -17,6 +17,11 @@
     return !Object.values(cfg).some((val) => typeof val === 'string' && val.startsWith('PASTE_YOUR_'));
   }
 
+  function getAppsScriptUrl() {
+    const url = (getConfig().googleAppsScriptUrl || '').trim();
+    return /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(url) ? url : '';
+  }
+
   function getServerBaseUrl() {
     const configured = (getConfig().otpServerUrl || '').trim().replace(/\/+$/, '');
     if (configured) return configured;
@@ -36,6 +41,20 @@
       return null;
     }
     return cleaned;
+  }
+
+  async function postToAppsScript(url, payload) {
+    // Use text/plain to avoid CORS OPTIONS preflight against script.google.com
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || 'Google Apps Script OTP request failed.');
+    }
+    return data;
   }
 
   async function ensureFirebaseAuth() {
@@ -84,10 +103,23 @@
       throw new Error('Please enter a valid Gmail or email address.');
     }
 
+    const gasUrl = getAppsScriptUrl();
+    if (gasUrl) {
+      const data = await postToAppsScript(gasUrl, { action: 'send', email });
+      return {
+        ok: true,
+        mode: 'gmail-otp',
+        email: data.email || email,
+        provider: data.provider || 'google-apps-script',
+        message: data.message,
+        devOtp: null
+      };
+    }
+
     const baseUrl = getServerBaseUrl();
     if (!baseUrl) {
       throw new Error(
-        'Email OTP server is not connected yet. Deploy server/ (with GMAIL_APP_PASSWORD) and set otpServerUrl in firebase-config.js, or use Gmail Login.'
+        'Google OTP Server URL is not added yet. Deploy google-apps-script/Code.gs and paste its /exec URL into firebase-config.js.'
       );
     }
 
@@ -117,6 +149,18 @@
       throw new Error('Please enter a valid email and 6-digit OTP code.');
     }
 
+    const gasUrl = getAppsScriptUrl();
+    if (gasUrl) {
+      const data = await postToAppsScript(gasUrl, { action: 'verify', email, code: cleanCode });
+      return {
+        ok: true,
+        mode: 'gmail-otp',
+        email: data.email || email,
+        verificationToken: data.verificationToken,
+        firebaseIdToken: null
+      };
+    }
+
     const baseUrl = getServerBaseUrl();
     if (!baseUrl) {
       throw new Error('Email OTP server URL is not configured.');
@@ -141,6 +185,11 @@
   }
 
   async function submitContactToServer(payload) {
+    const gasUrl = getAppsScriptUrl();
+    if (gasUrl && payload.verificationToken) {
+      return postToAppsScript(gasUrl, { action: 'contact', ...payload });
+    }
+
     const baseUrl = getServerBaseUrl();
     if (!baseUrl) return null;
 
@@ -158,16 +207,19 @@
 
   function getActiveModeLabel() {
     const hasFb = hasRealFirebaseConfig();
+    const hasGas = Boolean(getAppsScriptUrl());
     const hasSrv = Boolean(getServerBaseUrl());
-    if (hasFb && hasSrv) return 'Gmail Login + Email OTP Ready';
+    if (hasFb && (hasGas || hasSrv)) return 'Gmail Login + Google OTP Ready';
+    if (hasGas) return 'Google OTP Server Ready';
     if (hasFb) return 'Gmail Login Ready';
-    if (hasSrv) return 'Gmail OTP Server Ready';
-    return 'Gmail Setup Needed (firebase-config.js)';
+    if (hasSrv) return 'Local OTP Server Ready';
+    return 'Google OTP Setup Needed';
   }
 
   window.OtpVerifier = {
     normalizeEmail,
     hasRealFirebaseConfig,
+    getAppsScriptUrl,
     getServerBaseUrl,
     getActiveModeLabel,
     signInWithGmail,

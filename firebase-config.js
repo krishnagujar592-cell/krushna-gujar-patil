@@ -1,18 +1,19 @@
-// Gmail Login (Google Sign-In via Firebase) + Gmail Email OTP Server Configuration
+// Google OTP Server (Google Apps Script) + Gmail Login (Firebase) + Node.js Server Configuration
 //
-// A) For "Continue with Gmail (Google Login)" on GitHub Pages:
-//    1. Create a free project at https://console.firebase.google.com/
-//    2. Authentication -> Sign-in method -> Enable "Google"
-//    3. Authentication -> Settings -> Authorized domains -> Add:
-//       krishnagujar592-cell.github.io  (and localhost for local testing)
-//    4. Project Settings -> Your apps -> Web app -> Paste firebaseConfig below.
+// A) FREE Google Apps Script OTP Server (Recommended for GitHub Pages — no Render/Railway needed):
+//    1. Open https://script.google.com -> New project
+//    2. Paste code from google-apps-script/Code.gs and Save
+//    3. Deploy -> New deployment -> Web app -> Execute as: Me | Who has access: Anyone
+//    4. Copy the Web App URL (ending in /exec) and paste it into googleAppsScriptUrl below:
 //
-// B) For sending 6-digit OTP directly to visitors' Gmail inbox:
-//    1. Host server/ (on Render, Railway, or locally) with GMAIL_USER & GMAIL_APP_PASSWORD in .env
-//    2. Set otpServerUrl below to your deployed server URL (e.g. "https://krushna-otp.onrender.com").
-//       When running locally on http://localhost:3000, the website detects it automatically.
+// B) Optional Node.js OTP Server (Render / Railway / Local):
+//    Set otpServerUrl below (e.g. "https://krushna-otp.onrender.com").
+//
+// C) Optional "Continue with Gmail (Google Login)" via Firebase:
+//    Paste your firebaseConfig from Firebase Console -> Project Settings -> Web App.
 
 window.APP_OTP_CONFIG = {
+  googleAppsScriptUrl: '',
   otpServerUrl: '',
 
   firebaseConfig: {
