@@ -5,7 +5,7 @@
 window.APP_OTP_CONFIG = {
   emailjsConfig: {
     serviceId: 'service_0p5eqgs',
-    templateId: 'template_x9ngu04',
+    templateId: 'template_z2dm18a',
     publicKey: 'crncoDBynVOJmTGtn'
   },
 
