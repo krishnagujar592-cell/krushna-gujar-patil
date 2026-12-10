@@ -917,9 +917,79 @@ textarea {
   color: var(--accent);
 }
 
-.contact-form h3 {
-  margin-top: 0;
+.form-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
   margin-bottom: 1rem;
+}
+
+.contact-form h3 {
+  margin: 0;
+}
+
+.otp-badge {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.25rem 0.68rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--accent-glow);
+  color: var(--accent);
+}
+
+.otp-badge.verified {
+  background: rgba(31, 122, 83, 0.14);
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.otp-input-group {
+  display: flex;
+  gap: 0.55rem;
+  align-items: stretch;
+}
+
+.otp-input-group input {
+  flex: 1;
+  min-width: 0;
+}
+
+.otp-input-group .btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.otp-hint {
+  margin: 0.42rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.otp-hint.ok {
+  color: var(--success);
+}
+
+.otp-hint.err {
+  color: var(--danger);
+}
+
+.otp-verify-row[hidden] {
+  display: none;
+}
+
+.muted-opt {
+  font-weight: 400;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .form-row {

@@ -210,37 +210,204 @@
     }
   });
 
-  // Contact form handling (in-page feedback + mailto draft)
+  // Contact form + Phone SMS OTP verification
   const contactForm = document.getElementById('contactForm');
   const formFeedback = document.getElementById('formFeedback');
+  const senderPhoneInput = document.getElementById('senderPhone');
+  const sendOtpBtn = document.getElementById('sendOtpBtn');
+  const otpVerifyRow = document.getElementById('otpVerifyRow');
+  const otpInput = document.getElementById('otpInput');
+  const verifyOtpBtn = document.getElementById('verifyOtpBtn');
+  const otpStatusLine = document.getElementById('otpStatusLine');
+  const otpModeBadge = document.getElementById('otpModeBadge');
+  const submitContactBtn = document.getElementById('submitContactBtn');
 
-  contactForm?.addEventListener('submit', (event) => {
+  let otpState = {
+    verified: false,
+    phone: null,
+    mode: null,
+    firebaseIdToken: null,
+    verificationToken: null
+  };
+  let resendTimerId = null;
+
+  function setOtpStatus(text, kind = '') {
+    if (!otpStatusLine) return;
+    otpStatusLine.textContent = text;
+    otpStatusLine.className = kind ? `otp-hint ${kind}` : 'otp-hint';
+  }
+
+  function resetOtpVerification() {
+    otpState = {
+      verified: false,
+      phone: null,
+      mode: null,
+      firebaseIdToken: null,
+      verificationToken: null
+    };
+    if (submitContactBtn) {
+      submitContactBtn.disabled = true;
+      submitContactBtn.textContent = 'Verify Phone OTP to Send';
+    }
+    if (otpModeBadge) {
+      otpModeBadge.textContent = window.OtpVerifier?.getActiveModeLabel() || 'Phone OTP Protected';
+      otpModeBadge.classList.remove('verified');
+    }
+  }
+
+  function startResendCooldown(seconds = 30) {
+    if (!sendOtpBtn) return;
+    clearInterval(resendTimerId);
+    let left = seconds;
+    sendOtpBtn.disabled = true;
+    sendOtpBtn.textContent = `Resend (${left}s)`;
+    resendTimerId = setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(resendTimerId);
+        sendOtpBtn.disabled = false;
+        sendOtpBtn.textContent = 'Resend OTP';
+      } else {
+        sendOtpBtn.textContent = `Resend (${left}s)`;
+      }
+    }, 1000);
+  }
+
+  resetOtpVerification();
+
+  senderPhoneInput?.addEventListener('input', () => {
+    if (otpState.verified) {
+      resetOtpVerification();
+      setOtpStatus('Phone number changed — please verify OTP again.');
+    }
+  });
+
+  sendOtpBtn?.addEventListener('click', async () => {
+    if (!window.OtpVerifier || !senderPhoneInput) return;
+    const rawPhone = senderPhoneInput.value.trim();
+
+    clearInterval(resendTimerId);
+    sendOtpBtn.disabled = true;
+    sendOtpBtn.textContent = 'Sending...';
+    setOtpStatus('Sending SMS OTP...');
+
+    try {
+      const result = await window.OtpVerifier.sendOtp(rawPhone);
+      otpState.mode = result.mode;
+      if (otpVerifyRow) otpVerifyRow.hidden = false;
+      otpInput?.focus();
+      setOtpStatus(
+        result.message || `6-digit SMS OTP sent to ${result.phone}.`,
+        'ok'
+      );
+      showToast(`OTP sent to ${result.phone}`);
+      startResendCooldown(30);
+    } catch (err) {
+      sendOtpBtn.disabled = false;
+      sendOtpBtn.textContent = 'Send OTP';
+      setOtpStatus(err.message || 'Could not send OTP.', 'err');
+      showToast(err.message || 'OTP send failed');
+    }
+  });
+
+  verifyOtpBtn?.addEventListener('click', async () => {
+    if (!window.OtpVerifier || !senderPhoneInput || !otpInput) return;
+    const rawPhone = senderPhoneInput.value.trim();
+    const code = otpInput.value.trim();
+
+    verifyOtpBtn.disabled = true;
+    verifyOtpBtn.textContent = 'Verifying...';
+
+    try {
+      const result = await window.OtpVerifier.verifyOtp(rawPhone, code, otpState.mode);
+      otpState = {
+        verified: true,
+        phone: result.phone,
+        mode: result.mode,
+        firebaseIdToken: result.firebaseIdToken,
+        verificationToken: result.verificationToken
+      };
+      if (otpVerifyRow) otpVerifyRow.hidden = true;
+      if (otpModeBadge) {
+        otpModeBadge.textContent = '✓ Phone Verified';
+        otpModeBadge.classList.add('verified');
+      }
+      if (submitContactBtn) {
+        submitContactBtn.disabled = false;
+        submitContactBtn.textContent = 'Send Verified Message';
+      }
+      setOtpStatus(`Verified: ${result.phone}`, 'ok');
+      showToast('Phone number verified!');
+    } catch (err) {
+      setOtpStatus(err.message || 'Invalid OTP code.', 'err');
+      showToast(err.message || 'Invalid OTP');
+    } finally {
+      verifyOtpBtn.disabled = false;
+      verifyOtpBtn.textContent = 'Verify OTP';
+    }
+  });
+
+  contactForm?.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!formFeedback) return;
 
     const name = document.getElementById('senderName')?.value.trim() || '';
-    const contact = document.getElementById('senderEmail')?.value.trim() || '';
+    const email = document.getElementById('senderEmail')?.value.trim() || '';
     const type = document.getElementById('projectType')?.value || 'Project Inquiry';
     const message = document.getElementById('messageBody')?.value.trim() || '';
 
     formFeedback.replaceChildren();
     formFeedback.className = 'form-feedback';
 
-    if (!name || !contact || !message) {
+    if (!otpState.verified || !otpState.phone) {
       formFeedback.classList.add('err');
-      formFeedback.textContent = 'Please fill in your name, contact info, and project details.';
+      formFeedback.textContent = 'Please verify your mobile number with SMS OTP first.';
       return;
     }
 
-    const subject = encodeURIComponent(`[Portfolio] ${type} — ${name}`);
+    if (!name || !message) {
+      formFeedback.classList.add('err');
+      formFeedback.textContent = 'Please enter your name and project details.';
+      return;
+    }
+
+    if (submitContactBtn) {
+      submitContactBtn.disabled = true;
+      submitContactBtn.textContent = 'Submitting...';
+    }
+
+    let serverSaved = null;
+    try {
+      serverSaved = await window.OtpVerifier?.submitContactToServer({
+        name,
+        phone: otpState.phone,
+        email,
+        type,
+        message,
+        firebaseIdToken: otpState.firebaseIdToken,
+        verificationToken: otpState.verificationToken
+      });
+    } catch (err) {
+      formFeedback.classList.add('err');
+      formFeedback.textContent = err.message || 'Server submission failed.';
+      if (submitContactBtn) {
+        submitContactBtn.disabled = false;
+        submitContactBtn.textContent = 'Send Verified Message';
+      }
+      return;
+    }
+
+    const subject = encodeURIComponent(`[Portfolio - OTP Verified] ${type} — ${name}`);
     const body = encodeURIComponent(
-      `Hi Krushna,\n\nName: ${name}\nContact: ${contact}\nProject Type: ${type}\n\nDetails:\n${message}`
+      `Hi Krushna,\n\nName: ${name}\nVerified Phone: ${otpState.phone}\nEmail: ${email || 'Not provided'}\nProject Type: ${type}\n\nDetails:\n${message}`
     );
     const mailtoHref = `mailto:krushnagujar555@gmail.com?subject=${subject}&body=${body}`;
 
     formFeedback.classList.add('ok');
     const summary = document.createElement('p');
-    summary.textContent = `Thanks, ${name}! Your message is ready to send to krushnagujar555@gmail.com.`;
+    summary.textContent = serverSaved?.id
+      ? `Thanks, ${name}! Verified inquiry saved (#${serverSaved.id.slice(0, 8)}) via ${serverSaved.verifiedVia}.`
+      : `Thanks, ${name}! Phone (${otpState.phone}) verified — tap below to send directly to krushnagujar555@gmail.com.`;
 
     const box = document.createElement('div');
     box.className = 'mailto-box';
@@ -257,7 +424,12 @@
 
     box.append(emailLink, callLink);
     formFeedback.append(summary, box);
-    showToast('Message prepared! Tap "Open Email App" to send.');
+
+    if (submitContactBtn) {
+      submitContactBtn.disabled = false;
+      submitContactBtn.textContent = 'Send Verified Message';
+    }
+    showToast(serverSaved?.id ? 'Verified inquiry saved!' : 'Verified! Ready to send email.');
   });
 
   // Scroll reveal animations
