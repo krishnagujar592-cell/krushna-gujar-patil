@@ -256,6 +256,12 @@
     }
   }
 
+  function hasVerificationBackend() {
+    const v = window.OtpVerifier;
+    if (!v) return false;
+    return Boolean(v.hasRealFirebaseConfig() || v.getAppsScriptUrl() || v.getServerBaseUrl());
+  }
+
   function resetVerification() {
     authState = {
       verified: false,
@@ -264,16 +270,19 @@
       firebaseIdToken: null,
       verificationToken: null
     };
+    const backendActive = hasVerificationBackend();
     if (googleSignInBtn) googleSignInBtn.hidden = false;
     if (gmailAuthChip) gmailAuthChip.hidden = true;
     if (senderEmailInput) senderEmailInput.readOnly = false;
     if (sendOtpBtn) sendOtpBtn.hidden = false;
     if (submitContactBtn) {
-      submitContactBtn.disabled = true;
-      submitContactBtn.textContent = 'Verify Gmail to Send';
+      submitContactBtn.disabled = backendActive;
+      submitContactBtn.textContent = backendActive ? 'Verify Gmail to Send' : 'Prepare Email Message';
     }
     if (otpModeBadge) {
-      otpModeBadge.textContent = window.OtpVerifier?.getActiveModeLabel() || 'Gmail Login & OTP';
+      otpModeBadge.textContent = backendActive
+        ? (window.OtpVerifier?.getActiveModeLabel() || 'Gmail Login & OTP')
+        : 'Direct Email Mode';
       otpModeBadge.classList.remove('verified');
     }
   }
@@ -410,6 +419,7 @@
     if (!formFeedback) return;
 
     const name = senderNameInput?.value.trim() || '';
+    const typedEmail = window.OtpVerifier?.normalizeEmail(senderEmailInput?.value.trim() || '') || '';
     const phone = senderPhoneInput?.value.trim() || '';
     const type = document.getElementById('projectType')?.value || 'Project Inquiry';
     const message = document.getElementById('messageBody')?.value.trim() || '';
@@ -417,15 +427,17 @@
     formFeedback.replaceChildren();
     formFeedback.className = 'form-feedback';
 
-    if (!authState.verified || !authState.email) {
+    const backendActive = hasVerificationBackend();
+    if (backendActive && (!authState.verified || !authState.email)) {
       formFeedback.classList.add('err');
       formFeedback.textContent = 'Please sign in with Gmail or verify your Email OTP first.';
       return;
     }
 
-    if (!name || !message) {
+    const activeEmail = authState.email || typedEmail;
+    if (!name || !activeEmail || !message) {
       formFeedback.classList.add('err');
-      formFeedback.textContent = 'Please enter your name and project details.';
+      formFeedback.textContent = 'Please enter your name, valid Gmail/email, and project details.';
       return;
     }
 
@@ -435,37 +447,44 @@
     }
 
     let serverSaved = null;
-    try {
-      serverSaved = await window.OtpVerifier?.submitContactToServer({
-        name,
-        email: authState.email,
-        phone,
-        type,
-        message,
-        firebaseIdToken: authState.firebaseIdToken,
-        verificationToken: authState.verificationToken
-      });
-    } catch (err) {
-      formFeedback.classList.add('err');
-      formFeedback.textContent = err.message || 'Server submission failed.';
-      if (submitContactBtn) {
-        submitContactBtn.disabled = false;
-        submitContactBtn.textContent = 'Send Verified Message';
+    if (backendActive && authState.verified) {
+      try {
+        serverSaved = await window.OtpVerifier?.submitContactToServer({
+          name,
+          email: activeEmail,
+          phone,
+          type,
+          message,
+          firebaseIdToken: authState.firebaseIdToken,
+          verificationToken: authState.verificationToken
+        });
+      } catch (err) {
+        formFeedback.classList.add('err');
+        formFeedback.textContent = err.message || 'Server submission failed.';
+        if (submitContactBtn) {
+          submitContactBtn.disabled = false;
+          submitContactBtn.textContent = 'Send Verified Message';
+        }
+        return;
       }
-      return;
     }
 
-    const subject = encodeURIComponent(`[Portfolio - Gmail Verified] ${type} — ${name}`);
+    const subjectPrefix = authState.verified ? '[Portfolio - Gmail Verified]' : '[Portfolio]';
+    const subject = encodeURIComponent(`${subjectPrefix} ${type} — ${name}`);
     const body = encodeURIComponent(
-      `Hi Krushna,\n\nName: ${name}\nVerified Gmail: ${authState.email}\nPhone: ${phone || 'Not provided'}\nProject Type: ${type}\n\nDetails:\n${message}`
+      `Hi Krushna,\n\nName: ${name}\nGmail: ${activeEmail}\nPhone: ${phone || 'Not provided'}\nProject Type: ${type}\n\nDetails:\n${message}`
     );
     const mailtoHref = `mailto:krushnagujar555@gmail.com?subject=${subject}&body=${body}`;
 
     formFeedback.classList.add('ok');
     const summary = document.createElement('p');
-    summary.textContent = serverSaved?.id
-      ? `Thanks, ${name}! Verified inquiry saved (#${serverSaved.id.slice(0, 8)})${serverSaved.ownerNotified ? ' and emailed to Krushna' : ''}.`
-      : `Thanks, ${name}! Gmail (${authState.email}) verified — tap below to send directly to krushnagujar555@gmail.com.`;
+    if (serverSaved?.id) {
+      summary.textContent = `Thanks, ${name}! Verified inquiry saved (#${serverSaved.id.slice(0, 8)})${serverSaved.ownerNotified ? ' and emailed to Krushna' : ''}.`;
+    } else if (authState.verified) {
+      summary.textContent = `Thanks, ${name}! Gmail (${activeEmail}) verified — tap below to send directly to krushnagujar555@gmail.com.`;
+    } else {
+      summary.textContent = `Thanks, ${name}! Your message is ready — tap "Open Email App" to send to krushnagujar555@gmail.com.`;
+    }
 
     const box = document.createElement('div');
     box.className = 'mailto-box';
@@ -485,9 +504,9 @@
 
     if (submitContactBtn) {
       submitContactBtn.disabled = false;
-      submitContactBtn.textContent = 'Send Verified Message';
+      submitContactBtn.textContent = authState.verified ? 'Send Verified Message' : 'Prepare Email Message';
     }
-    showToast(serverSaved?.id ? 'Verified inquiry saved!' : 'Verified! Ready to send email.');
+    showToast(serverSaved?.id ? 'Verified inquiry saved!' : 'Ready to send email.');
   });
 
   // Scroll reveal animations
