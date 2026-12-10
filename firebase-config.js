@@ -13,7 +13,7 @@
 //    Paste your firebaseConfig from Firebase Console -> Project Settings -> Web App.
 
 window.APP_OTP_CONFIG = {
-  googleAppsScriptUrl: '',
+  googleAppsScriptUrl: 'https://script.google.com/macros/s/AKfycbwIwmzKAggiyXRXBWf6kFp2_mT2O23xZXxhQuj0AW6ig8zjkDAUnQAKPHNSpgG1gD-L/exec',
   otpServerUrl: '',
 
   firebaseConfig: {
