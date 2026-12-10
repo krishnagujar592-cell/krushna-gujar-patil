@@ -116,7 +116,7 @@
           user_email: email,
           recipient: email,
           to_name: email.split('@')[0],
-          from_name: 'Krushna Gujar Patil',
+          from_name: 'Krushna Narayan Gujar Patil',
           otp_code: code,
           otp: code,
           passcode: code,

@@ -201,7 +201,7 @@
       desc: 'High-conversion business website with transparent service tiers and direct customer contact.',
       points: [
         'SEO-friendly semantic HTML and fast Core Web Vitals',
-        'Direct click-to-call (9673911067) and email inquiry options',
+        'Direct click-to-call (9373531067 / 9673911067) and email inquiry options',
         'Light & dark theme support across desktop and mobile'
       ]
     }
@@ -869,13 +869,13 @@
     const body = encodeURIComponent(
       `Hi Krushna,\n\nName: ${name}\nVerified Gmail: ${authState.email}\nPhone: ${phone || 'Not provided'}\nProject Type: ${type}\n\nDetails:\n${message}`
     );
-    const mailtoHref = `mailto:krushnagujar555@gmail.com?subject=${subject}&body=${body}`;
+    const mailtoHref = `mailto:krushnagujar55@gmail.com?subject=${subject}&body=${body}`;
 
     formFeedback.classList.add('ok');
     const summary = document.createElement('p');
     summary.textContent = serverSaved?.id
       ? `Thanks, ${name}! Verified inquiry saved (#${serverSaved.id.slice(0, 8)})${serverSaved.ownerNotified ? ' and emailed to Krushna' : ''}.`
-      : `Thanks, ${name}! Gmail (${authState.email}) verified — tap below to send directly to krushnagujar555@gmail.com.`;
+      : `Thanks, ${name}! Gmail (${authState.email}) verified — tap below to send directly to krushnagujar55@gmail.com or WhatsApp.`;
 
     const box = document.createElement('div');
     box.className = 'mailto-box';
@@ -885,12 +885,18 @@
     emailLink.className = 'btn btn-primary btn-sm';
     emailLink.textContent = 'Open Email App';
 
-    const callLink = document.createElement('a');
-    callLink.href = 'tel:+919673911067';
-    callLink.className = 'btn btn-secondary btn-sm';
-    callLink.textContent = 'Call 9673911067';
+    const waText = encodeURIComponent(`Hi Krushna, I'm ${name} (${authState.email}). Project: ${type}. ${message}`);
+    const waLink = document.createElement('a');
+    waLink.href = `https://wa.me/919673911067?text=${waText}`;
+    waLink.className = 'btn btn-secondary btn-sm';
+    waLink.textContent = 'WhatsApp 9673911067';
 
-    box.append(emailLink, callLink);
+    const callLink = document.createElement('a');
+    callLink.href = 'tel:+919373531067';
+    callLink.className = 'btn btn-secondary btn-sm';
+    callLink.textContent = 'Call 9373531067';
+
+    box.append(emailLink, waLink, callLink);
     formFeedback.append(summary, box);
 
     if (submitContactBtn) {
