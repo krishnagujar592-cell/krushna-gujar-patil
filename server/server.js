@@ -273,6 +273,132 @@ app.post('/api/otp/verify', (req, res) => {
   return res.json({ ok: true, email, verificationToken });
 });
 
+function normalizePhone(rawPhone) {
+  if (typeof rawPhone !== 'string') return null;
+  const cleaned = rawPhone.replace(/[\s()-]/g, '');
+  if (/^\+[1-9]\d{7,14}$/.test(cleaned)) return cleaned;
+  if (/^[6-9]\d{9}$/.test(cleaned)) return `+91${cleaned}`;
+  return null;
+}
+
+async function sendWhatsAppMessage(phone, code) {
+  if (process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID) {
+    const recipient = phone.replace(/^\+/, '');
+    const res = await fetch(
+      `https://graph.facebook.com/v21.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          messaging_product: 'whatsapp',
+          to: recipient,
+          type: 'text',
+          text: { body: `Your Krushna Narayan Gujar Patil verification OTP is ${code}. Valid for 5 minutes.` }
+        })
+      }
+    );
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new Error(`WhatsApp Cloud API error: ${errText || res.status}`);
+    }
+    return 'whatsapp-cloud-api';
+  }
+
+  if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_WHATSAPP_FROM) {
+    const auth = Buffer.from(
+      `${process.env.TWILIO_ACCOUNT_SID}:${process.env.TWILIO_AUTH_TOKEN}`
+    ).toString('base64');
+    const body = new URLSearchParams({
+      To: `whatsapp:${phone}`,
+      From: `whatsapp:${process.env.TWILIO_WHATSAPP_FROM}`,
+      Body: `Your Krushna Narayan Gujar Patil verification OTP is ${code}. Valid for 5 minutes.`
+    });
+    const res = await fetch(
+      `https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_ACCOUNT_SID}/Messages.json`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Basic ${auth}`,
+          'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body
+      }
+    );
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new Error(`Twilio WhatsApp error: ${errText || res.status}`);
+    }
+    return 'twilio-whatsapp';
+  }
+
+  throw new Error('WhatsApp Cloud API is not configured on server.');
+}
+
+app.post('/api/whatsapp/send', async (req, res) => {
+  const phone = normalizePhone(req.body?.phone);
+  if (!phone) {
+    return res.status(400).json({ ok: false, error: 'Enter a valid WhatsApp number (e.g. +919673911067).' });
+  }
+
+  const key = `wa:${phone}`;
+  const existing = otpStore.get(key);
+  if (existing && Date.now() - existing.lastSentAt < RESEND_COOLDOWN_MS) {
+    const waitSec = Math.ceil((RESEND_COOLDOWN_MS - (Date.now() - existing.lastSentAt)) / 1000);
+    return res.status(429).json({ ok: false, error: `Please wait ${waitSec}s before requesting another WhatsApp OTP.` });
+  }
+
+  const code = String(crypto.randomInt(100000, 1000000));
+  const hash = hashOtp(key, code);
+
+  try {
+    const provider = await sendWhatsAppMessage(phone, code);
+    otpStore.set(key, {
+      hash,
+      expiresAt: Date.now() + OTP_EXPIRY_MS,
+      lastSentAt: Date.now(),
+      attempts: 0
+    });
+    return res.json({ ok: true, provider, phone, message: `WhatsApp OTP sent to ${phone}.` });
+  } catch (err) {
+    return res.status(503).json({ ok: false, error: err.message });
+  }
+});
+
+app.post('/api/whatsapp/verify', (req, res) => {
+  const phone = normalizePhone(req.body?.phone);
+  const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+  if (!phone || !/^\d{6}$/.test(code)) {
+    return res.status(400).json({ ok: false, error: 'Valid WhatsApp number and 6-digit OTP are required.' });
+  }
+
+  const key = `wa:${phone}`;
+  const record = otpStore.get(key);
+  if (!record) {
+    return res.status(400).json({ ok: false, error: 'No active WhatsApp OTP found.' });
+  }
+  if (Date.now() > record.expiresAt) {
+    otpStore.delete(key);
+    return res.status(400).json({ ok: false, error: 'WhatsApp OTP expired. Request a new code.' });
+  }
+  if (record.attempts >= MAX_VERIFY_ATTEMPTS) {
+    otpStore.delete(key);
+    return res.status(429).json({ ok: false, error: 'Too many wrong attempts.' });
+  }
+
+  const candidateHash = hashOtp(key, code);
+  const matches = crypto.timingSafeEqual(Buffer.from(candidateHash), Buffer.from(record.hash));
+  if (!matches) {
+    record.attempts += 1;
+    return res.status(401).json({ ok: false, error: 'Incorrect WhatsApp OTP code.' });
+  }
+
+  otpStore.delete(key);
+  return res.json({ ok: true, phone });
+});
+
 app.post('/api/contact', async (req, res) => {
   const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
   const email = normalizeEmail(req.body?.email);

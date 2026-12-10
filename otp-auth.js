@@ -337,6 +337,195 @@
     return data;
   }
 
+  const ACCOUNTS_STORAGE_KEY = 'kgp_customer_accounts_v1';
+  const waOtpStore = new Map();
+
+  function normalizePhone(rawInput) {
+    const cleaned = String(rawInput || '').replace(/[\s()-]/g, '');
+    if (/^\+[1-9]\d{7,14}$/.test(cleaned)) return cleaned;
+    if (/^[6-9]\d{9}$/.test(cleaned)) return `+91${cleaned}`;
+    return null;
+  }
+
+  async function hashPassword(password, salt) {
+    if (window.crypto?.subtle) {
+      const enc = new TextEncoder();
+      const keyMaterial = await window.crypto.subtle.importKey(
+        'raw',
+        enc.encode(password),
+        'PBKDF2',
+        false,
+        ['deriveBits']
+      );
+      const bits = await window.crypto.subtle.deriveBits(
+        { name: 'PBKDF2', salt: enc.encode(salt), iterations: 100000, hash: 'SHA-256' },
+        keyMaterial,
+        256
+      );
+      return Array.from(new Uint8Array(bits), (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    return sha256Hex(`${salt}:${password}`);
+  }
+
+  function loadAccountsMap() {
+    try {
+      const raw = localStorage.getItem(ACCOUNTS_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function saveAccountsMap(map) {
+    try {
+      localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(map));
+    } catch {
+      // Ignore restricted storage environments
+    }
+  }
+
+  async function registerWithPassword(rawName, rawEmail, password) {
+    const name = String(rawName || '').trim();
+    const email = normalizeEmail(rawEmail);
+    if (!name) throw new Error('Please enter your full name.');
+    if (!email) throw new Error('Please enter a valid Gmail or email address.');
+    if (typeof password !== 'string' || password.length < 6) {
+      throw new Error('Personal password must be at least 6 characters.');
+    }
+
+    const accounts = loadAccountsMap();
+    const salt = generateSalt();
+    const hash = await hashPassword(password, salt);
+    accounts[email] = { name, email, salt, hash, updatedAt: new Date().toISOString() };
+    saveAccountsMap(accounts);
+    return { ok: true, mode: 'password', name, email };
+  }
+
+  async function loginWithPassword(rawEmail, password) {
+    const email = normalizeEmail(rawEmail);
+    if (!email) throw new Error('Please enter a valid Gmail or email address.');
+    if (typeof password !== 'string' || !password) {
+      throw new Error('Please enter your personal password.');
+    }
+
+    const accounts = loadAccountsMap();
+    const record = accounts[email];
+    if (!record) {
+      throw new Error('No personal password found for this email. Tap "Create Personal Password" first.');
+    }
+
+    const candidateHash = await hashPassword(password, record.salt);
+    if (candidateHash !== record.hash) {
+      throw new Error('Incorrect password. Please try again.');
+    }
+
+    return { ok: true, mode: 'password', name: record.name, email };
+  }
+
+  async function sendWhatsAppOtp(rawPhone, customerName) {
+    const phone = normalizePhone(rawPhone);
+    if (!phone) {
+      throw new Error('Enter a valid 10-digit WhatsApp number or E.164 format (+91...).');
+    }
+
+    const baseUrl = getServerBaseUrl();
+    if (baseUrl) {
+      try {
+        const res = await fetch(`${baseUrl}/api/whatsapp/send`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone, name: customerName || '' })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          return {
+            ok: true,
+            mode: 'wa-server',
+            phone,
+            directWaUrl: null,
+            message: data.message || `WhatsApp OTP sent to ${phone}.`
+          };
+        }
+      } catch {
+        // Fall through to WhatsApp Direct Verify when server WhatsApp API is not configured
+      }
+    }
+
+    const existing = waOtpStore.get(phone);
+    if (existing && Date.now() - existing.lastSentAt < RESEND_COOLDOWN_MS) {
+      const waitSec = Math.ceil((RESEND_COOLDOWN_MS - (Date.now() - existing.lastSentAt)) / 1000);
+      throw new Error(`Please wait ${waitSec}s before requesting another WhatsApp OTP.`);
+    }
+
+    const code = generateSixDigitOtp();
+    const salt = generateSalt();
+    const hash = await sha256Hex(`${salt}:${phone}:${code}`);
+    waOtpStore.set(phone, {
+      salt,
+      hash,
+      expiresAt: Date.now() + OTP_TTL_MS,
+      lastSentAt: Date.now(),
+      attempts: 0
+    });
+
+    const waMsg = encodeURIComponent(
+      `Hi Krushna, I am ${customerName || 'a visitor'} (${phone}). My portal verification code is: ${code}`
+    );
+    return {
+      ok: true,
+      mode: 'wa-direct',
+      phone,
+      directWaUrl: `https://wa.me/919673911067?text=${waMsg}`,
+      message: `Your 6-digit code is ${code}. Tap "Open WhatsApp" to confirm with Krushna, then enter ${code} below to login.`
+    };
+  }
+
+  async function verifyWhatsAppOtp(rawPhone, code, activeMode) {
+    const phone = normalizePhone(rawPhone);
+    const cleanCode = String(code || '').trim();
+    if (!phone || !/^\d{6}$/.test(cleanCode)) {
+      throw new Error('Please enter a valid phone number and 6-digit WhatsApp OTP.');
+    }
+
+    if (activeMode === 'wa-server') {
+      const baseUrl = getServerBaseUrl();
+      if (!baseUrl) throw new Error('WhatsApp OTP server not reachable.');
+      const res = await fetch(`${baseUrl}/api/whatsapp/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, code: cleanCode })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'Invalid WhatsApp OTP.');
+      }
+      return { ok: true, mode: 'wa-server', phone };
+    }
+
+    const record = waOtpStore.get(phone);
+    if (!record) {
+      throw new Error('No active WhatsApp OTP found. Please request one first.');
+    }
+    if (Date.now() > record.expiresAt) {
+      waOtpStore.delete(phone);
+      throw new Error('WhatsApp OTP expired. Please request a new code.');
+    }
+    if (record.attempts >= MAX_VERIFY_ATTEMPTS) {
+      waOtpStore.delete(phone);
+      throw new Error('Too many wrong attempts. Please request a new code.');
+    }
+
+    const candidateHash = await sha256Hex(`${record.salt}:${phone}:${cleanCode}`);
+    if (candidateHash !== record.hash) {
+      record.attempts += 1;
+      throw new Error('Incorrect WhatsApp OTP code.');
+    }
+
+    waOtpStore.delete(phone);
+    return { ok: true, mode: 'wa-direct', phone };
+  }
+
   function getActiveModeLabel() {
     const hasFb = hasRealFirebaseConfig();
     const hasGas = Boolean(getAppsScriptUrl());
@@ -352,6 +541,7 @@
 
   window.OtpVerifier = {
     normalizeEmail,
+    normalizePhone,
     hasRealFirebaseConfig,
     hasRealEmailJsConfig,
     getAppsScriptUrl,
@@ -361,6 +551,10 @@
     signOutGmail,
     sendEmailOtp,
     verifyEmailOtp,
+    registerWithPassword,
+    loginWithPassword,
+    sendWhatsAppOtp,
+    verifyWhatsAppOtp,
     submitContactToServer
   };
 })();
