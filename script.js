@@ -210,16 +210,12 @@
     }
   });
 
-  // Contact form + Gmail Login + Gmail OTP verification
+  // Contact form + Gmail OTP verification
   const contactForm = document.getElementById('contactForm');
   const formFeedback = document.getElementById('formFeedback');
   const senderNameInput = document.getElementById('senderName');
   const senderEmailInput = document.getElementById('senderEmail');
   const senderPhoneInput = document.getElementById('senderPhone');
-  const googleSignInBtn = document.getElementById('googleSignInBtn');
-  const googleSignOutBtn = document.getElementById('googleSignOutBtn');
-  const gmailAuthChip = document.getElementById('gmailAuthChip');
-  const gmailAuthLabel = document.getElementById('gmailAuthLabel');
   const sendOtpBtn = document.getElementById('sendOtpBtn');
   const otpVerifyRow = document.getElementById('otpVerifyRow');
   const otpInput = document.getElementById('otpInput');
@@ -276,8 +272,6 @@
       verificationToken: null
     };
     const backendActive = hasVerificationBackend();
-    if (googleSignInBtn) googleSignInBtn.hidden = false;
-    if (gmailAuthChip) gmailAuthChip.hidden = true;
     if (senderEmailInput) senderEmailInput.readOnly = false;
     if (sendOtpBtn) sendOtpBtn.hidden = false;
     if (submitContactBtn) {
@@ -286,7 +280,7 @@
     }
     if (otpModeBadge) {
       otpModeBadge.textContent = backendActive
-        ? (window.OtpVerifier?.getActiveModeLabel() || 'Gmail Login & OTP')
+        ? (window.OtpVerifier?.getActiveModeLabel() || 'Gmail OTP Protected')
         : 'Direct Email Mode';
       otpModeBadge.classList.remove('verified');
     }
@@ -317,51 +311,6 @@
       resetVerification();
       setOtpStatus('Gmail changed — please verify OTP again.');
     }
-  });
-
-  googleSignInBtn?.addEventListener('click', async () => {
-    if (!window.OtpVerifier) return;
-    googleSignInBtn.disabled = true;
-    setOtpStatus('Opening Google / Gmail sign-in...');
-    try {
-      const result = await window.OtpVerifier.signInWithGmail();
-      if (senderNameInput && !senderNameInput.value.trim() && result.name) {
-        senderNameInput.value = result.name;
-      }
-      if (senderEmailInput) {
-        senderEmailInput.value = result.email;
-        senderEmailInput.readOnly = true;
-      }
-      if (sendOtpBtn) sendOtpBtn.hidden = true;
-      if (googleSignInBtn) googleSignInBtn.hidden = true;
-      if (gmailAuthChip && gmailAuthLabel) {
-        gmailAuthLabel.textContent = `✓ Signed in: ${result.email}`;
-        gmailAuthChip.hidden = false;
-      }
-      applyVerifiedState(
-        {
-          email: result.email,
-          mode: result.mode,
-          firebaseIdToken: result.firebaseIdToken,
-          verificationToken: null
-        },
-        '✓ Gmail Signed In'
-      );
-      setOtpStatus(`Verified via Google Sign-In (${result.email}).`, 'ok');
-      showToast(`Signed in as ${result.email}`);
-    } catch (err) {
-      setOtpStatus(err.message || 'Gmail sign-in failed.', 'err');
-      showToast(err.message || 'Gmail sign-in failed');
-    } finally {
-      googleSignInBtn.disabled = false;
-    }
-  });
-
-  googleSignOutBtn?.addEventListener('click', async () => {
-    await window.OtpVerifier?.signOutGmail();
-    resetVerification();
-    setOtpStatus('Signed out. Sign in with Gmail or verify an Email OTP.');
-    showToast('Signed out');
   });
 
   sendOtpBtn?.addEventListener('click', async () => {

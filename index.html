@@ -480,25 +480,7 @@
           <form class="contact-form glass-card reveal" id="contactForm" novalidate>
             <div class="form-head">
               <h3>Send a Message</h3>
-              <span class="otp-badge" id="otpModeBadge">Gmail Login &amp; OTP</span>
-            </div>
-
-            <div class="gmail-login-box">
-              <button type="button" class="btn btn-gmail" id="googleSignInBtn">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.25-.97 2.3-2.06 3l3.33 2.58c1.94-1.79 3.06-4.42 3.06-7.54 0-.73-.07-1.43-.19-2.1H12z"/>
-                  <path fill="#34A853" d="M12 22c2.78 0 5.12-.92 6.83-2.5l-3.33-2.58c-.92.62-2.1.99-3.5.99-2.69 0-4.97-1.82-5.78-4.27H2.78v2.67A10.3 10.3 0 0 0 12 22z"/>
-                  <path fill="#4A90E2" d="M6.22 13.64A6.17 6.17 0 0 1 5.9 12c0-.57.1-1.12.32-1.64V7.69H2.78A10.3 10.3 0 0 0 1.7 12c0 1.66.4 3.23 1.08 4.31l3.44-2.67z"/>
-                  <path fill="#FBBC05" d="M12 6.09c1.51 0 2.87.52 3.94 1.54l2.95-2.95C17.11 3.03 14.78 2 12 2 7.98 2 4.5 4.3 2.78 7.69l3.44 2.67C7.03 7.91 9.31 6.09 12 6.09z"/>
-                </svg>
-                <span>Continue with Gmail (Google)</span>
-              </button>
-
-              <div class="gmail-auth-chip" id="gmailAuthChip" hidden>
-                <span id="gmailAuthLabel">Signed in</span>
-                <button type="button" class="btn-link" id="googleSignOutBtn">Sign Out</button>
-              </div>
-              <div class="auth-divider"><span>or verify with Gmail OTP</span></div>
+              <span class="otp-badge" id="otpModeBadge">Gmail OTP Protected</span>
             </div>
 
             <div class="form-row">
@@ -518,7 +500,7 @@
                 />
                 <button type="button" class="btn btn-secondary btn-sm" id="sendOtpBtn">Send OTP</button>
               </div>
-              <p class="otp-hint" id="otpStatusLine">Sign in with Gmail above or verify a 6-digit OTP sent to your Gmail.</p>
+              <p class="otp-hint" id="otpStatusLine">Verify your Gmail with a 6-digit OTP before sending your message.</p>
             </div>
 
             <div class="form-row otp-verify-row" id="otpVerifyRow" hidden>

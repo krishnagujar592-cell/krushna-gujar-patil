@@ -930,65 +930,6 @@ textarea {
   margin: 0;
 }
 
-.gmail-login-box {
-  margin-bottom: 1rem;
-}
-
-.btn-gmail {
-  width: 100%;
-  background: var(--surface-solid);
-  color: var(--text);
-  border: 1px solid var(--border);
-  box-shadow: 0 4px 14px rgba(72, 45, 29, 0.08);
-}
-
-.btn-gmail:hover {
-  border-color: var(--accent);
-  transform: translateY(-1px);
-}
-
-.btn-gmail svg {
-  width: 1.15rem;
-  height: 1.15rem;
-  flex-shrink: 0;
-}
-
-.gmail-auth-chip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.62rem 0.85rem;
-  border-radius: 10px;
-  border: 1px solid var(--success);
-  background: rgba(31, 122, 83, 0.1);
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.gmail-auth-chip[hidden] {
-  display: none;
-}
-
-.auth-divider {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-top: 0.85rem;
-  font-size: 0.76rem;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.auth-divider::before,
-.auth-divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--border);
-}
-
 .otp-badge {
   font-size: 0.74rem;
   font-weight: 700;
