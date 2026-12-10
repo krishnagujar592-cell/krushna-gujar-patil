@@ -1357,29 +1357,9 @@ textarea {
   border-color: var(--accent);
 }
 
-.btn-google {
-  width: 100%;
-  background: var(--surface-solid);
-  color: var(--text);
-  border: 1px solid var(--border);
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
-  margin-bottom: 0.85rem;
-}
-
-.btn-google:hover {
-  border-color: var(--accent);
-  transform: translateY(-1px);
-}
-
-.btn-google svg {
-  width: 1.15rem;
-  height: 1.15rem;
-  flex-shrink: 0;
-}
-
 .auth-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 0.38rem;
   padding: 0.32rem;
   border-radius: 12px;
@@ -1421,20 +1401,6 @@ textarea {
   text-align: center;
   padding: 0.42rem 0.7rem;
   font-size: 0.8rem;
-}
-
-.wa-verify-box {
-  margin-top: 0.7rem;
-  padding: 0.78rem;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--bg-alt);
-  display: grid;
-  gap: 0.55rem;
-}
-
-.wa-verify-box[hidden] {
-  display: none;
 }
 
 .login-brand-row {

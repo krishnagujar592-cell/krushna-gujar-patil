@@ -45,23 +45,12 @@
         </div>
 
         <p class="login-subtitle">
-          Log in with <strong>Google</strong>, <strong>Gmail OTP</strong>, your <strong>Personal Password</strong>, or <strong>WhatsApp OTP</strong> to unlock the full website and keep your projects saved.
+          Log in with your <strong>Gmail OTP</strong> or your <strong>Personal Password</strong> to unlock the full website, bookmark projects, and save your ideas.
         </p>
-
-        <button type="button" class="btn btn-google" id="loginGoogleBtn">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.25-.97 2.3-2.06 3l3.33 2.58c1.94-1.79 3.06-4.42 3.06-7.54 0-.73-.07-1.43-.19-2.1H12z"/>
-            <path fill="#34A853" d="M12 22c2.78 0 5.12-.92 6.83-2.5l-3.33-2.58c-.92.62-2.1.99-3.5.99-2.69 0-4.97-1.82-5.78-4.27H2.78v2.67A10.3 10.3 0 0 0 12 22z"/>
-            <path fill="#4A90E2" d="M6.22 13.64A6.17 6.17 0 0 1 5.9 12c0-.57.1-1.12.32-1.64V7.69H2.78A10.3 10.3 0 0 0 1.7 12c0 1.66.4 3.23 1.08 4.31l3.44-2.67z"/>
-            <path fill="#FBBC05" d="M12 6.09c1.51 0 2.87.52 3.94 1.54l2.95-2.95C17.11 3.03 14.78 2 12 2 7.98 2 4.5 4.3 2.78 7.69l3.44 2.67C7.03 7.91 9.31 6.09 12 6.09z"/>
-          </svg>
-          <span>Continue with Google</span>
-        </button>
 
         <div class="auth-tabs" role="tablist" aria-label="Login method">
           <button type="button" class="auth-tab active" data-auth-tab="gmail-otp" role="tab" aria-selected="true">Gmail OTP</button>
           <button type="button" class="auth-tab" data-auth-tab="password" role="tab" aria-selected="false">Password</button>
-          <button type="button" class="auth-tab" data-auth-tab="whatsapp-otp" role="tab" aria-selected="false">WhatsApp OTP</button>
         </div>
 
         <!-- Panel 1: Gmail OTP -->
@@ -120,37 +109,10 @@
           <button type="submit" class="btn btn-primary" id="pwSubmitBtn">Login with Password</button>
         </form>
 
-        <!-- Panel 3: WhatsApp OTP -->
-        <form id="waLoginForm" class="auth-panel" data-auth-panel="whatsapp-otp" hidden novalidate>
-          <div class="form-row">
-            <label for="waName">Your Full Name</label>
-            <input type="text" id="waName" placeholder="Enter your name" required />
-          </div>
-
-          <div class="form-row">
-            <label for="waPhone">Your WhatsApp Number</label>
-            <div class="otp-input-group">
-              <input type="tel" id="waPhone" inputmode="tel" placeholder="98XXXXXXXX or +9198XXXXXXXX" required />
-              <button type="button" class="btn btn-primary btn-sm" id="waSendOtpBtn">Send WA OTP</button>
-            </div>
-            <p class="otp-hint" id="waStatusLine">Verify via WhatsApp OTP to enter the portal.</p>
-          </div>
-
-          <div class="wa-verify-box" id="waVerifyBox" hidden>
-            <div id="waDirectLinkWrap" hidden>
-              <a href="#" class="btn btn-secondary btn-sm" id="waOpenLink">Open WhatsApp (9673911067) to Send Code</a>
-            </div>
-            <div class="otp-input-group">
-              <input type="text" id="waOtpInput" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit WA OTP" />
-              <button type="submit" class="btn btn-primary btn-sm" id="waVerifyBtn">Verify &amp; Login</button>
-            </div>
-          </div>
-        </form>
-
         <div class="login-perks">
           <span>✓ 5 Themes</span>
           <span>✓ Saved Projects</span>
-          <span>✓ Google + OTP + Password</span>
+          <span>✓ Gmail OTP + Password</span>
         </div>
 
         <div class="login-direct-contact">

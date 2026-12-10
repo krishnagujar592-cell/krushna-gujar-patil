@@ -15,7 +15,6 @@
 
   const loginGate = document.getElementById('loginGate');
   const siteShell = document.getElementById('siteShell');
-  const loginGoogleBtn = document.getElementById('loginGoogleBtn');
   const loginForm = document.getElementById('loginForm');
   const loginNameInput = document.getElementById('loginName');
   const loginEmailInput = document.getElementById('loginEmail');
@@ -34,17 +33,6 @@
   const pwConfirmInput = document.getElementById('pwConfirm');
   const pwStatusLine = document.getElementById('pwStatusLine');
   const pwSubmitBtn = document.getElementById('pwSubmitBtn');
-
-  const waLoginForm = document.getElementById('waLoginForm');
-  const waNameInput = document.getElementById('waName');
-  const waPhoneInput = document.getElementById('waPhone');
-  const waSendOtpBtn = document.getElementById('waSendOtpBtn');
-  const waStatusLine = document.getElementById('waStatusLine');
-  const waVerifyBox = document.getElementById('waVerifyBox');
-  const waDirectLinkWrap = document.getElementById('waDirectLinkWrap');
-  const waOpenLink = document.getElementById('waOpenLink');
-  const waOtpInput = document.getElementById('waOtpInput');
-  const waVerifyBtn = document.getElementById('waVerifyBtn');
 
   const accountAvatar = document.getElementById('accountAvatar');
   const accountEmailText = document.getElementById('accountEmailText');
@@ -912,15 +900,12 @@
     if (loginGate) loginGate.hidden = false;
     if (loginOtpRow) loginOtpRow.hidden = true;
     if (loginOtpInput) loginOtpInput.value = '';
-    if (waVerifyBox) waVerifyBox.hidden = true;
-    if (waOtpInput) waOtpInput.value = '';
     setHint(loginStatusLine, 'We will send a 6-digit verification code to your Gmail.');
     setHint(pwStatusLine, 'Log in with your saved personal password or create one for your Gmail.');
-    setHint(waStatusLine, 'Verify via WhatsApp OTP to enter the portal.');
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
-  // Login Gate Tabs (Gmail OTP | Personal Password | WhatsApp OTP)
+  // Login Gate Tabs (Gmail OTP | Personal Password)
   const authTabs = document.querySelectorAll('[data-auth-tab]');
   const authPanels = document.querySelectorAll('[data-auth-panel]');
 
@@ -936,28 +921,6 @@
         panel.hidden = panel.getAttribute('data-auth-panel') !== target;
       });
     });
-  });
-
-  // Google Sign-In
-  loginGoogleBtn?.addEventListener('click', async () => {
-    if (!window.OtpVerifier) return;
-    loginGoogleBtn.disabled = true;
-    setHint(loginStatusLine, 'Opening Google Sign-In...');
-    try {
-      const result = await window.OtpVerifier.signInWithGmail();
-      showToast(`Signed in as ${result.email}`);
-      unlockWebsite({
-        name: result.name || result.email.split('@')[0],
-        email: result.email,
-        authMethod: 'google',
-        loggedInAt: new Date().toISOString()
-      });
-    } catch (err) {
-      setHint(loginStatusLine, err.message || 'Google Sign-In failed.', 'err');
-      showToast(err.message || 'Google Sign-In not configured yet');
-    } finally {
-      loginGoogleBtn.disabled = false;
-    }
   });
 
   // Personal Password Login / Registration
@@ -1015,89 +978,6 @@
       showToast(err.message || 'Password login failed');
     } finally {
       if (pwSubmitBtn) pwSubmitBtn.disabled = false;
-    }
-  });
-
-  // WhatsApp OTP Login
-  let waOtpMode = null;
-  let waCooldownId = null;
-
-  waSendOtpBtn?.addEventListener('click', async () => {
-    if (!window.OtpVerifier || !waPhoneInput) return;
-    const name = waNameInput?.value.trim() || '';
-    const phone = waPhoneInput.value.trim();
-
-    if (!name) {
-      setHint(waStatusLine, 'Please enter your name first.', 'err');
-      waNameInput?.focus();
-      return;
-    }
-
-    clearInterval(waCooldownId);
-    waSendOtpBtn.disabled = true;
-    waSendOtpBtn.textContent = 'Sending...';
-    setHint(waStatusLine, 'Preparing WhatsApp OTP...');
-
-    try {
-      const result = await window.OtpVerifier.sendWhatsAppOtp(phone, name);
-      waOtpMode = result.mode;
-      if (waVerifyBox) waVerifyBox.hidden = false;
-      if (waDirectLinkWrap && waOpenLink) {
-        if (result.directWaUrl) {
-          waOpenLink.href = result.directWaUrl;
-          waDirectLinkWrap.hidden = false;
-        } else {
-          waDirectLinkWrap.hidden = true;
-        }
-      }
-      waOtpInput?.focus();
-      setHint(waStatusLine, result.message, 'ok');
-      showToast('WhatsApp OTP ready');
-      startCooldown(waSendOtpBtn, (id) => { waCooldownId = id; }, 'Resend WA OTP', 30);
-    } catch (err) {
-      waSendOtpBtn.disabled = false;
-      waSendOtpBtn.textContent = 'Send WA OTP';
-      setHint(waStatusLine, err.message || 'Could not send WhatsApp OTP.', 'err');
-      showToast(err.message || 'WhatsApp OTP failed');
-    }
-  });
-
-  waLoginForm?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (!window.OtpVerifier || !waPhoneInput || !waOtpInput) return;
-    const name = waNameInput?.value.trim() || '';
-    const phone = waPhoneInput.value.trim();
-    const code = waOtpInput.value.trim();
-
-    if (!name) {
-      setHint(waStatusLine, 'Please enter your name.', 'err');
-      return;
-    }
-
-    if (waVerifyBtn) {
-      waVerifyBtn.disabled = true;
-      waVerifyBtn.textContent = 'Verifying...';
-    }
-
-    try {
-      const res = await window.OtpVerifier.verifyWhatsAppOtp(phone, code, waOtpMode);
-      showToast('WhatsApp verified! Welcome.');
-      unlockWebsite({
-        name,
-        email: '',
-        phone: res.phone,
-        accountKey: res.phone,
-        authMethod: 'whatsapp-otp',
-        loggedInAt: new Date().toISOString()
-      });
-    } catch (err) {
-      setHint(waStatusLine, err.message || 'Invalid WhatsApp OTP.', 'err');
-      showToast(err.message || 'Invalid WhatsApp OTP');
-    } finally {
-      if (waVerifyBtn) {
-        waVerifyBtn.disabled = false;
-        waVerifyBtn.textContent = 'Verify & Login';
-      }
     }
   });
 
