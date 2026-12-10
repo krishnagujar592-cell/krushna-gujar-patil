@@ -42,6 +42,22 @@
     return '';
   }
 
+  function getAssistantServerUrl() {
+    const base = getServerBaseUrl();
+    if (base) return base;
+    const { hostname, protocol } = window.location;
+    if (
+      hostname === 'localhost' ||
+      hostname === '127.0.0.1' ||
+      protocol !== 'https:' ||
+      hostname === 'appassets.androidplatform.net' ||
+      hostname === ''
+    ) {
+      return 'http://127.0.0.1:3000';
+    }
+    return '';
+  }
+
   function normalizeEmail(rawEmail) {
     const cleaned = String(rawEmail || '').trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleaned) || cleaned.length > 254) {
@@ -546,6 +562,7 @@
     hasRealEmailJsConfig,
     getAppsScriptUrl,
     getServerBaseUrl,
+    getAssistantServerUrl,
     getActiveModeLabel,
     signInWithGmail,
     signOutGmail,

@@ -760,7 +760,7 @@
     const typingEl = appendAiMessage('bot', 'Thinking...');
     if (aiSendBtn) aiSendBtn.disabled = true;
 
-    const serverBase = window.OtpVerifier?.getServerBaseUrl();
+    const serverBase = window.OtpVerifier?.getAssistantServerUrl();
     if (serverBase) {
       try {
         const res = await fetch(`${serverBase}/api/assistant`, {
@@ -775,7 +775,7 @@
         const data = await res.json().catch(() => ({}));
         if (res.ok && data.ok && data.reply) {
           aiInteractionId = data.interactionId || aiInteractionId;
-          if (aiModeBadge) aiModeBadge.textContent = 'Gemini 3.8 Flash Live';
+          if (aiModeBadge) aiModeBadge.textContent = `Gemini Live (${data.model || 'gemini-3.5-flash-lite'})`;
           if (typingEl) typingEl.textContent = data.reply;
           if (aiSendBtn) aiSendBtn.disabled = false;
           return;

@@ -10,7 +10,7 @@ import { GoogleGenAI } from '@google/genai';
 
 dotenv.config();
 
-const GEMINI_MODEL = 'gemini-3.8-flash';
+const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
 const KRUSHNA_ASSISTANT_SYSTEM = [
   'You are the friendly AI Customer Help Assistant for Krushna Narayan Gujar Patil (App Developer & Web Developer).',
   'Answer clearly and concisely in the same language the customer uses (English, Marathi, or Romanized Marathi).',
@@ -474,22 +474,33 @@ app.post('/api/assistant', async (req, res) => {
       ? `${KRUSHNA_ASSISTANT_SYSTEM} You are currently helping customer: ${customerName}.`
       : KRUSHNA_ASSISTANT_SYSTEM;
 
-    const params = {
-      model: GEMINI_MODEL,
-      input: message,
-      system_instruction: systemInstruction
-    };
-    if (previousInteractionId) {
-      params.previous_interaction_id = previousInteractionId;
+    let lastErr = null;
+    for (const model of GEMINI_MODELS) {
+      try {
+        const params = {
+          model,
+          input: message,
+          system_instruction: systemInstruction
+        };
+        if (previousInteractionId) {
+          params.previous_interaction_id = previousInteractionId;
+        }
+        const interaction = await client.interactions.create(params);
+        return res.json({
+          ok: true,
+          model,
+          reply: interaction.output_text || 'Sorry, I could not generate a response right now.',
+          interactionId: interaction.id || null
+        });
+      } catch (err) {
+        lastErr = err;
+        const status = Number(err?.status);
+        if (status !== 503 && status !== 429) {
+          throw err;
+        }
+      }
     }
-
-    const interaction = await client.interactions.create(params);
-    return res.json({
-      ok: true,
-      model: GEMINI_MODEL,
-      reply: interaction.output_text || 'Sorry, I could not generate a response right now.',
-      interactionId: interaction.id || null
-    });
+    throw lastErr || new Error('Gemini models temporarily unavailable.');
   } catch (err) {
     return res.status(502).json({
       ok: false,
