@@ -45,16 +45,10 @@
         </div>
 
         <p class="login-subtitle">
-          Log in with your <strong>Gmail OTP</strong> or your <strong>Personal Password</strong> to unlock the full website, bookmark projects, and save your ideas.
+          Log in with your <strong>Gmail OTP</strong> to unlock the full website, bookmark projects, save your ideas, and chat with the AI Assistant.
         </p>
 
-        <div class="auth-tabs" role="tablist" aria-label="Login method">
-          <button type="button" class="auth-tab active" data-auth-tab="gmail-otp" role="tab" aria-selected="true">Gmail OTP</button>
-          <button type="button" class="auth-tab" data-auth-tab="password" role="tab" aria-selected="false">Password</button>
-        </div>
-
-        <!-- Panel 1: Gmail OTP -->
-        <form id="loginForm" class="auth-panel" data-auth-panel="gmail-otp" novalidate>
+        <form id="loginForm" novalidate>
           <div class="form-row">
             <label for="loginName">Your Full Name</label>
             <input type="text" id="loginName" placeholder="Enter your name" required />
@@ -78,41 +72,10 @@
           </div>
         </form>
 
-        <!-- Panel 2: Personal Password Login / Create Account -->
-        <form id="passwordLoginForm" class="auth-panel" data-auth-panel="password" hidden novalidate>
-          <div class="password-mode-bar">
-            <button type="button" class="filter-btn active" data-pw-mode="login">Login</button>
-            <button type="button" class="filter-btn" data-pw-mode="register">Create Personal Password</button>
-          </div>
-
-          <div class="form-row" id="pwNameRow" hidden>
-            <label for="pwName">Your Full Name</label>
-            <input type="text" id="pwName" placeholder="Enter your name" />
-          </div>
-
-          <div class="form-row">
-            <label for="pwEmail">Your Gmail / Email</label>
-            <input type="email" id="pwEmail" placeholder="yourname@gmail.com" required />
-          </div>
-
-          <div class="form-row">
-            <label for="pwPassword">Personal Password</label>
-            <input type="password" id="pwPassword" placeholder="Min. 6 characters" minlength="6" required />
-          </div>
-
-          <div class="form-row" id="pwConfirmRow" hidden>
-            <label for="pwConfirm">Confirm Password</label>
-            <input type="password" id="pwConfirm" placeholder="Re-enter password" minlength="6" />
-          </div>
-
-          <p class="otp-hint" id="pwStatusLine">Log in with your saved personal password or create one for your Gmail.</p>
-          <button type="submit" class="btn btn-primary" id="pwSubmitBtn">Login with Password</button>
-        </form>
-
         <div class="login-perks">
           <span>✓ 5 Themes</span>
           <span>✓ Saved Projects</span>
-          <span>✓ Gmail OTP + Password</span>
+          <span>✓ Live AI Assistant</span>
         </div>
 
         <div class="login-direct-contact">

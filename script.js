@@ -24,16 +24,6 @@
   const loginVerifyBtn = document.getElementById('loginVerifyBtn');
   const loginStatusLine = document.getElementById('loginStatusLine');
 
-  const passwordLoginForm = document.getElementById('passwordLoginForm');
-  const pwNameRow = document.getElementById('pwNameRow');
-  const pwNameInput = document.getElementById('pwName');
-  const pwEmailInput = document.getElementById('pwEmail');
-  const pwPasswordInput = document.getElementById('pwPassword');
-  const pwConfirmRow = document.getElementById('pwConfirmRow');
-  const pwConfirmInput = document.getElementById('pwConfirm');
-  const pwStatusLine = document.getElementById('pwStatusLine');
-  const pwSubmitBtn = document.getElementById('pwSubmitBtn');
-
   const accountAvatar = document.getElementById('accountAvatar');
   const accountEmailText = document.getElementById('accountEmailText');
   const logoutBtn = document.getElementById('logoutBtn');
@@ -901,85 +891,8 @@
     if (loginOtpRow) loginOtpRow.hidden = true;
     if (loginOtpInput) loginOtpInput.value = '';
     setHint(loginStatusLine, 'We will send a 6-digit verification code to your Gmail.');
-    setHint(pwStatusLine, 'Log in with your saved personal password or create one for your Gmail.');
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
-
-  // Login Gate Tabs (Gmail OTP | Personal Password)
-  const authTabs = document.querySelectorAll('[data-auth-tab]');
-  const authPanels = document.querySelectorAll('[data-auth-panel]');
-
-  authTabs.forEach((tab) => {
-    tab.addEventListener('click', () => {
-      const target = tab.getAttribute('data-auth-tab');
-      authTabs.forEach((t) => {
-        const active = t === tab;
-        t.classList.toggle('active', active);
-        t.setAttribute('aria-selected', String(active));
-      });
-      authPanels.forEach((panel) => {
-        panel.hidden = panel.getAttribute('data-auth-panel') !== target;
-      });
-    });
-  });
-
-  // Personal Password Login / Registration
-  let pwMode = 'login';
-  const pwModeBtns = document.querySelectorAll('[data-pw-mode]');
-
-  pwModeBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      pwMode = btn.getAttribute('data-pw-mode') || 'login';
-      pwModeBtns.forEach((b) => b.classList.toggle('active', b === btn));
-      const isReg = pwMode === 'register';
-      if (pwNameRow) pwNameRow.hidden = !isReg;
-      if (pwConfirmRow) pwConfirmRow.hidden = !isReg;
-      if (pwSubmitBtn) {
-        pwSubmitBtn.textContent = isReg ? 'Create Password & Login' : 'Login with Password';
-      }
-      setHint(
-        pwStatusLine,
-        isReg
-          ? 'Create your personal password (min. 6 characters) for quick future logins.'
-          : 'Log in with your saved personal password or create one for your Gmail.'
-      );
-    });
-  });
-
-  passwordLoginForm?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (!window.OtpVerifier) return;
-    const name = pwNameInput?.value.trim() || '';
-    const email = pwEmailInput?.value.trim() || '';
-    const password = pwPasswordInput?.value || '';
-    const confirm = pwConfirmInput?.value || '';
-
-    if (pwSubmitBtn) pwSubmitBtn.disabled = true;
-    try {
-      let res;
-      if (pwMode === 'register') {
-        if (password !== confirm) {
-          throw new Error('Passwords do not match.');
-        }
-        res = await window.OtpVerifier.registerWithPassword(name, email, password);
-        showToast('Personal password created!');
-      } else {
-        res = await window.OtpVerifier.loginWithPassword(email, password);
-        showToast(`Welcome back, ${res.name}!`);
-      }
-      unlockWebsite({
-        name: res.name,
-        email: res.email,
-        authMethod: 'password',
-        loggedInAt: new Date().toISOString()
-      });
-    } catch (err) {
-      setHint(pwStatusLine, err.message || 'Password login failed.', 'err');
-      showToast(err.message || 'Password login failed');
-    } finally {
-      if (pwSubmitBtn) pwSubmitBtn.disabled = false;
-    }
-  });
 
   // Login Gate OTP Flow
   loginSendOtpBtn?.addEventListener('click', async () => {

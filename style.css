@@ -1357,52 +1357,6 @@ textarea {
   border-color: var(--accent);
 }
 
-.auth-tabs {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.38rem;
-  padding: 0.32rem;
-  border-radius: 12px;
-  background: var(--bg-alt);
-  border: 1px solid var(--border);
-  margin-bottom: 1rem;
-}
-
-.auth-tab {
-  padding: 0.5rem 0.4rem;
-  border: none;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 0.8rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.18s ease;
-}
-
-.auth-tab.active {
-  background: var(--surface-solid);
-  color: var(--accent);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-}
-
-.auth-panel[hidden] {
-  display: none;
-}
-
-.password-mode-bar {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 0.85rem;
-}
-
-.password-mode-bar .filter-btn {
-  flex: 1;
-  text-align: center;
-  padding: 0.42rem 0.7rem;
-  font-size: 0.8rem;
-}
-
 .login-brand-row {
   display: flex;
   align-items: center;
