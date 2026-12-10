@@ -867,6 +867,45 @@
       <p class="copyright">© <span id="yearNow">2026</span> Krushna Narayan Gujar Patil. All rights reserved.</p>
     </div>
   </footer>
+
+  <!-- Gemini AI Customer Assistant Widget -->
+  <button type="button" class="ai-fab" id="aiFab" aria-label="Open Gemini AI Help Assistant" aria-expanded="false">
+    <span class="ai-fab-spark" aria-hidden="true">✦</span>
+    <span>AI Help</span>
+  </button>
+
+  <section class="ai-drawer" id="aiDrawer" aria-label="Gemini AI Customer Assistant" hidden>
+    <div class="ai-drawer-head">
+      <div class="ai-head-title">
+        <strong>Gemini AI Assistant</strong>
+        <span class="ai-mode-badge" id="aiModeBadge">Portfolio Assistant</span>
+      </div>
+      <div class="ai-head-actions">
+        <button type="button" class="icon-btn ai-icon-sm" id="aiClearBtn" title="Clear chat" aria-label="Clear chat">↺</button>
+        <button type="button" class="icon-btn ai-icon-sm" id="aiCloseBtn" title="Close assistant" aria-label="Close assistant">✕</button>
+      </div>
+    </div>
+
+    <div class="ai-messages" id="aiMessages" role="log" aria-live="polite"></div>
+
+    <div class="ai-quick-prompts" id="aiQuickPrompts">
+      <button type="button" class="ai-chip" data-ai-prompt="App or website cost?">App / Website Cost?</button>
+      <button type="button" class="ai-chip" data-ai-prompt="How long does delivery take?">Delivery Time?</button>
+      <button type="button" class="ai-chip" data-ai-prompt="Give me phone, WhatsApp and Gmail">Contact &amp; WhatsApp</button>
+      <button type="button" class="ai-chip" data-ai-prompt="How do I save my project here?">Save Project?</button>
+    </div>
+
+    <form class="ai-form" id="aiForm" novalidate>
+      <input
+        type="text"
+        id="aiInput"
+        placeholder="Ask about apps, websites, cost, contact..."
+        autocomplete="off"
+        required
+      />
+      <button type="submit" class="btn btn-primary btn-sm" id="aiSendBtn">Send</button>
+    </form>
+  </section>
   </div><!-- /#siteShell -->
 
   <button type="button" class="scroll-top-btn" id="scrollTopBtn" aria-label="Scroll back to top" hidden>↑</button>

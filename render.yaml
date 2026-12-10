@@ -16,5 +16,7 @@ services:
         value: krushnagujar555@gmail.com
       - key: GMAIL_APP_PASSWORD
         sync: false
+      - key: GEMINI_API_KEY
+        sync: false
       - key: OTP_DEV_MODE
         value: "false"

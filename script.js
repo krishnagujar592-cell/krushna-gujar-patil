@@ -615,6 +615,183 @@
     );
   });
 
+  // Gemini AI Customer Help Assistant (Live Gemini 3.8 Flash via server + Smart Portfolio Fallback)
+  const aiFab = document.getElementById('aiFab');
+  const aiDrawer = document.getElementById('aiDrawer');
+  const aiCloseBtn = document.getElementById('aiCloseBtn');
+  const aiClearBtn = document.getElementById('aiClearBtn');
+  const aiModeBadge = document.getElementById('aiModeBadge');
+  const aiMessages = document.getElementById('aiMessages');
+  const aiForm = document.getElementById('aiForm');
+  const aiInput = document.getElementById('aiInput');
+  const aiSendBtn = document.getElementById('aiSendBtn');
+
+  let aiInteractionId = null;
+
+  function appendAiMessage(role, text) {
+    if (!aiMessages) return null;
+    const msg = document.createElement('div');
+    msg.className = `ai-msg ${role}`;
+    msg.textContent = text;
+    aiMessages.appendChild(msg);
+    aiMessages.scrollTop = aiMessages.scrollHeight;
+    return msg;
+  }
+
+  function initAssistantChat() {
+    if (!aiMessages) return;
+    aiInteractionId = null;
+    aiMessages.replaceChildren();
+    const who = currentSession?.name ? ` ${currentSession.name}` : '';
+    appendAiMessage(
+      'bot',
+      `Hi${who}! I'm Krushna's AI Assistant. Ask me anything about Android/Flutter apps, websites, cost estimates, timelines, saved projects, or contact details.`
+    );
+  }
+
+  function buildSmartAssistantReply(rawText) {
+    const q = rawText.toLowerCase();
+
+    if (/(price|cost|budget|charge|rate|kitii|kiti|kharch|paise|fee|estimate)/.test(q)) {
+      const est = computeEstimate();
+      return (
+        `Project pricing depends on features:\n` +
+        `• Business Website: ~₹8,000–₹13,500 (5–10 days)\n` +
+        `• Full-Stack Web App: ~₹16,000+ (~14 days)\n` +
+        `• Mobile App (Android/Flutter): ~₹20,000+ (~18 days)\n` +
+        `• App + Website Combo: ~₹32,000+ (~28 days)\n\n` +
+        `Your current Cost Estimator selection (${est.summaryText}) is ${est.priceText} (${est.timelineText}). You can adjust it in the Estimator section or save it to My Projects!`
+      );
+    }
+
+    if (/(time|long|days|week|delivery|kadh|vel|fast)/.test(q)) {
+      return (
+        `Typical delivery timelines:\n` +
+        `• Business / Portfolio Site: 5–10 days\n` +
+        `• Web App with Dashboard/Auth: ~2 weeks\n` +
+        `• Mobile App (Android / Cross-Platform): 2–4 weeks\n\n` +
+        `Need it faster? Choose "Fast-Track Priority" in the Cost Estimator or contact Krushna directly at 9373531067 / 9673911067.`
+      );
+    }
+
+    if (/(contact|phone|call|number|whatsapp|gmail|email|insta|instagram|facebook|fb|snap|github|connect|sampark)/.test(q)) {
+      return (
+        `You can reach Krushna Narayan Gujar Patil directly:\n` +
+        `• Phones: 9373531067 / 9673911067\n` +
+        `• WhatsApp: 9673911067\n` +
+        `• Gmail: krushnagujar55@gmail.com\n` +
+        `• GitHub: krishnagujar592-cell\n` +
+        `• Instagram, Facebook & Snapchat links are in the Hero & Contact sections!`
+      );
+    }
+
+    if (/(save|bookmark|project|workspace|export|json|idea|store)/.test(q)) {
+      return (
+        `Saving your projects is built right in:\n` +
+        `1. Tap "☆ Save" on any showcase project card.\n` +
+        `2. Or fill "Save Your Own Project Idea" in the My Saved section.\n` +
+        `3. Everything stays saved to your verified Gmail (${currentSession?.email || 'your Gmail'}) on this browser, and you can tap "Export JSON" or "Send to Krushna" anytime!`
+      );
+    }
+
+    if (/(app|android|flutter|kotlin|react native|play store)/.test(q)) {
+      return (
+        `Krushna builds Android & cross-platform mobile apps using Kotlin/Java, Flutter, and React Native—including clean Material UI, Firebase/REST APIs, offline SQLite storage, push notifications, and Google Play Store release builds.`
+      );
+    }
+
+    if (/(web|website|html|react|next|node|seo|hosting|github pages)/.test(q)) {
+      return (
+        `Krushna builds fast, mobile-first websites and full-stack web apps using HTML5, CSS3, JavaScript, React/Next.js, and Node.js—with SEO setup, custom UI/UX, OTP verification, and deployment on GitHub Pages, Vercel, or Render.`
+      );
+    }
+
+    if (/(hi|hello|hey|namaste|namaskar|kaise|kasa)/.test(q)) {
+      return `Hello${currentSession?.name ? ' ' + currentSession.name : ''}! How can I help you with your app or website project today? You can ask about pricing, timelines, tech stack, or Krushna's WhatsApp/contact info.`;
+    }
+
+    return (
+      `I can help you with:\n` +
+      `• App & Website pricing / Cost Estimator\n` +
+      `• Delivery timelines & tech stack (Android, Flutter, React, Node.js)\n` +
+      `• Saving & exporting your project ideas\n` +
+      `• Direct contact (WhatsApp 9673911067, Call 9373531067, Email krushnagujar55@gmail.com)\n\n` +
+      `Try asking: "How much for an Android app?" or "Give me WhatsApp number".`
+    );
+  }
+
+  async function sendAssistantQuery(userText) {
+    const clean = userText.trim();
+    if (!clean) return;
+
+    appendAiMessage('user', clean);
+    const typingEl = appendAiMessage('bot', 'Thinking...');
+    if (aiSendBtn) aiSendBtn.disabled = true;
+
+    const serverBase = window.OtpVerifier?.getServerBaseUrl();
+    if (serverBase) {
+      try {
+        const res = await fetch(`${serverBase}/api/assistant`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: clean,
+            previousInteractionId: aiInteractionId || '',
+            customerName: currentSession?.name || ''
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok && data.reply) {
+          aiInteractionId = data.interactionId || aiInteractionId;
+          if (aiModeBadge) aiModeBadge.textContent = 'Gemini 3.8 Flash Live';
+          if (typingEl) typingEl.textContent = data.reply;
+          if (aiSendBtn) aiSendBtn.disabled = false;
+          return;
+        }
+      } catch {
+        // Fall through to built-in Portfolio Assistant when backend/key is unavailable
+      }
+    }
+
+    if (aiModeBadge) aiModeBadge.textContent = 'Portfolio Assistant';
+    if (typingEl) typingEl.textContent = buildSmartAssistantReply(clean);
+    if (aiSendBtn) aiSendBtn.disabled = false;
+  }
+
+  function setAiDrawerOpen(open) {
+    if (!aiDrawer || !aiFab) return;
+    aiDrawer.hidden = !open;
+    aiFab.setAttribute('aria-expanded', String(open));
+    if (open) aiInput?.focus();
+  }
+
+  aiFab?.addEventListener('click', () => {
+    const isClosed = aiDrawer?.hidden ?? true;
+    setAiDrawerOpen(isClosed);
+  });
+
+  aiCloseBtn?.addEventListener('click', () => setAiDrawerOpen(false));
+  aiClearBtn?.addEventListener('click', () => {
+    initAssistantChat();
+    showToast('AI chat cleared');
+  });
+
+  document.querySelectorAll('[data-ai-prompt]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const prompt = chip.getAttribute('data-ai-prompt');
+      if (prompt) sendAssistantQuery(prompt);
+    });
+  });
+
+  aiForm?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!aiInput) return;
+    const text = aiInput.value.trim();
+    if (!text) return;
+    aiInput.value = '';
+    sendAssistantQuery(text);
+  });
+
   // Sync Contact Form with logged-in customer
   function applyVerifiedContactState(email, mode, tokens = {}) {
     authState = {
@@ -651,6 +828,7 @@
     applyVerifiedContactState(session.email, 'login-verified');
 
     renderWorkspace();
+    initAssistantChat();
     triggerRevealObserver();
     window.scrollTo({ top: 0, behavior: 'auto' });
   }

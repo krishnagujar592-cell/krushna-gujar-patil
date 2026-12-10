@@ -6,8 +6,19 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import express from 'express';
 import nodemailer from 'nodemailer';
+import { GoogleGenAI } from '@google/genai';
 
 dotenv.config();
+
+const GEMINI_MODEL = 'gemini-3.8-flash';
+const KRUSHNA_ASSISTANT_SYSTEM = [
+  'You are the friendly AI Customer Help Assistant for Krushna Narayan Gujar Patil (App Developer & Web Developer).',
+  'Answer clearly and concisely in the same language the customer uses (English, Marathi, or Romanized Marathi).',
+  'Services: Mobile App Development (Android, Kotlin/Java, Flutter, React Native), Web Development (HTML5, CSS3, JavaScript, React, Next.js, Node.js), UI/UX & Deployment.',
+  'Typical timelines & estimator ranges: Business/Portfolio Website ~7 days (around ₹8,000–₹13,500), Full-Stack Web App ~14 days (₹16,000+), Mobile App ~18 days (₹20,000+), Mobile App + Website ~28 days (₹32,000+). Customers can use the Cost Estimator section on the page.',
+  'Customer Portal features: Customers can bookmark showcase projects, save custom project ideas under My Saved Projects, export JSON, and send verified messages.',
+  'Official contact details: Phones 9373531067 and 9673911067, WhatsApp 9673911067, Gmail krushnagujar55@gmail.com, GitHub krishnagujar592-cell.'
+].join(' ');
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -184,7 +195,8 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     emailProvider: getEmailProviderName(),
-    firebaseVerifyEnabled: Boolean(process.env.FIREBASE_WEB_API_KEY)
+    firebaseVerifyEnabled: Boolean(process.env.FIREBASE_WEB_API_KEY),
+    geminiEnabled: Boolean(process.env.GEMINI_API_KEY)
   });
 });
 
@@ -309,6 +321,55 @@ app.post('/api/contact', async (req, res) => {
 
   console.log(`[VERIFIED INQUIRY] ${name} (${email}) via ${verifiedVia}: ${type}`);
   return res.status(201).json({ ok: true, id: entry.id, verifiedVia, ownerNotified });
+});
+
+app.post('/api/assistant', async (req, res) => {
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  if (!apiKey) {
+    return res.status(503).json({
+      ok: false,
+      code: 'GEMINI_UNCONFIGURED',
+      error: 'GEMINI_API_KEY is not configured on the server.'
+    });
+  }
+
+  const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+  const previousInteractionId =
+    typeof req.body?.previousInteractionId === 'string' ? req.body.previousInteractionId.trim() : '';
+  const customerName = typeof req.body?.customerName === 'string' ? req.body.customerName.trim() : '';
+
+  if (!message || message.length > 2000) {
+    return res.status(400).json({ ok: false, error: 'Please enter a message (max 2000 characters).' });
+  }
+
+  try {
+    const client = new GoogleGenAI({ apiKey });
+    const systemInstruction = customerName
+      ? `${KRUSHNA_ASSISTANT_SYSTEM} You are currently helping customer: ${customerName}.`
+      : KRUSHNA_ASSISTANT_SYSTEM;
+
+    const params = {
+      model: GEMINI_MODEL,
+      input: message,
+      system_instruction: systemInstruction
+    };
+    if (previousInteractionId) {
+      params.previous_interaction_id = previousInteractionId;
+    }
+
+    const interaction = await client.interactions.create(params);
+    return res.json({
+      ok: true,
+      model: GEMINI_MODEL,
+      reply: interaction.output_text || 'Sorry, I could not generate a response right now.',
+      interactionId: interaction.id || null
+    });
+  } catch (err) {
+    return res.status(502).json({
+      ok: false,
+      error: err.message || 'Gemini API request failed.'
+    });
+  }
 });
 
 // Block direct static serving of server files and dotfiles
