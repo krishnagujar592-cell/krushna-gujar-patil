@@ -80,6 +80,9 @@
 
         <div class="login-direct-contact">
           Need quick help? <a href="tel:+919373531067">9373531067</a> • <a href="tel:+919673911067">9673911067</a> • <a href="mailto:krushnagujar55@gmail.com">krushnagujar55@gmail.com</a>
+          <div style="margin-top:0.6rem;">
+            <button type="button" class="btn btn-secondary btn-sm" id="loginAiBtn">✦ Ask AI Helper</button>
+          </div>
         </div>
       </div>
     </div>
@@ -172,6 +175,9 @@
             <a href="https://wa.me/919673911067" class="btn btn-secondary">
               <span>WhatsApp 9673911067</span>
             </a>
+            <button type="button" class="btn btn-secondary" id="heroAiBtn">
+              <span>✦ Ask AI Helper</span>
+            </button>
           </div>
 
           <div class="quick-contact-row">
@@ -839,8 +845,9 @@
       <p class="copyright">© <span id="yearNow">2026</span> Krushna Narayan Gujar Patil. All rights reserved.</p>
     </div>
   </footer>
+  </div><!-- /#siteShell -->
 
-  <!-- Gemini AI Customer Assistant Widget -->
+  <!-- Gemini AI Customer Assistant Widget (available everywhere) -->
   <button type="button" class="ai-fab" id="aiFab" aria-label="Open Gemini AI Help Assistant" aria-expanded="false">
     <span class="ai-fab-spark" aria-hidden="true">✦</span>
     <span>AI Help</span>
@@ -864,21 +871,20 @@
       <button type="button" class="ai-chip" data-ai-prompt="App or website cost?">App / Website Cost?</button>
       <button type="button" class="ai-chip" data-ai-prompt="How long does delivery take?">Delivery Time?</button>
       <button type="button" class="ai-chip" data-ai-prompt="Give me phone, WhatsApp and Gmail">Contact &amp; WhatsApp</button>
-      <button type="button" class="ai-chip" data-ai-prompt="How do I save my project here?">Save Project?</button>
+      <button type="button" class="ai-chip" data-ai-prompt="How do I login or save my project?">Login / Save Help?</button>
     </div>
 
     <form class="ai-form" id="aiForm" novalidate>
       <input
         type="text"
         id="aiInput"
-        placeholder="Ask about apps, websites, cost, contact..."
+        placeholder="Ask in English or Marathi..."
         autocomplete="off"
         required
       />
       <button type="submit" class="btn btn-primary btn-sm" id="aiSendBtn">Send</button>
     </form>
   </section>
-  </div><!-- /#siteShell -->
 
   <button type="button" class="scroll-top-btn" id="scrollTopBtn" aria-label="Scroll back to top" hidden>↑</button>
 

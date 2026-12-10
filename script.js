@@ -647,6 +647,8 @@
   const aiForm = document.getElementById('aiForm');
   const aiInput = document.getElementById('aiInput');
   const aiSendBtn = document.getElementById('aiSendBtn');
+  const loginAiBtn = document.getElementById('loginAiBtn');
+  const heroAiBtn = document.getElementById('heroAiBtn');
 
   let aiInteractionId = null;
 
@@ -674,7 +676,28 @@
   function buildSmartAssistantReply(rawText) {
     const q = rawText.toLowerCase();
 
-    if (/(price|cost|budget|charge|rate|kitii|kiti|kharch|paise|fee|estimate)/.test(q)) {
+    if (/(login|otp|verify|spam|inbox|signin|sign in|kasa|karaych|लॉगिन|ओटीपी)/.test(q)) {
+      return (
+        `How to log in & unlock the full portal:\n` +
+        `1. Enter your Full Name and your Gmail address.\n` +
+        `2. Tap "Send OTP" — check your Gmail Inbox (or Spam folder) for the 6-digit code.\n` +
+        `3. Enter the 6-digit OTP and tap "Verify & Login".\n\n` +
+        `Once logged in, you can browse projects, save your own ideas, use the Cost Estimator, and contact Krushna directly!`
+      );
+    }
+
+    if (/(theme|colour|color|blue|white|dark|chocolate|emerald|indigo|थीम|रंग)/.test(q)) {
+      return (
+        `You can switch between 5 themes anytime using the theme selector at the top right:\n` +
+        `• White Chocolate (Default)\n` +
+        `• Dark Chocolate\n` +
+        `• Blue & White\n` +
+        `• Midnight Indigo\n` +
+        `• Emerald Cream`
+      );
+    }
+
+    if (/(price|cost|budget|charge|rate|kitii|kiti|kharch|paise|fee|estimate|rupee|₹|किंमत|खर्च|बजेट)/.test(q)) {
       const est = computeEstimate();
       return (
         `Project pricing depends on features:\n` +
@@ -682,63 +705,74 @@
         `• Full-Stack Web App: ~₹16,000+ (~14 days)\n` +
         `• Mobile App (Android/Flutter): ~₹20,000+ (~18 days)\n` +
         `• App + Website Combo: ~₹32,000+ (~28 days)\n\n` +
-        `Your current Cost Estimator selection (${est.summaryText}) is ${est.priceText} (${est.timelineText}). You can adjust it in the Estimator section or save it to My Projects!`
+        `Current Cost Estimator: ${est.summaryText} → ${est.priceText} (${est.timelineText}).`
       );
     }
 
-    if (/(time|long|days|week|delivery|kadh|vel|fast)/.test(q)) {
+    if (/(time|long|days|week|delivery|kadh|vel|fast|वेळ|दिवस)/.test(q)) {
       return (
         `Typical delivery timelines:\n` +
         `• Business / Portfolio Site: 5–10 days\n` +
         `• Web App with Dashboard/Auth: ~2 weeks\n` +
         `• Mobile App (Android / Cross-Platform): 2–4 weeks\n\n` +
-        `Need it faster? Choose "Fast-Track Priority" in the Cost Estimator or contact Krushna directly at 9373531067 / 9673911067.`
+        `Need fast delivery? Select "Fast-Track Priority" in the Cost Estimator or call 9373531067 / 9673911067.`
       );
     }
 
-    if (/(contact|phone|call|number|whatsapp|gmail|email|insta|instagram|facebook|fb|snap|github|connect|sampark)/.test(q)) {
+    if (/(contact|phone|call|number|whatsapp|gmail|email|insta|instagram|facebook|fb|snap|github|connect|sampark|संपर्क|नंबर)/.test(q)) {
       return (
-        `You can reach Krushna Narayan Gujar Patil directly:\n` +
+        `Contact Krushna Narayan Gujar Patil directly:\n` +
         `• Phones: 9373531067 / 9673911067\n` +
         `• WhatsApp: 9673911067\n` +
         `• Gmail: krushnagujar55@gmail.com\n` +
         `• GitHub: krishnagujar592-cell\n` +
-        `• Instagram, Facebook & Snapchat links are in the Hero & Contact sections!`
+        `• Instagram, Facebook & Snapchat links are on the Hero & Contact sections!`
       );
     }
 
-    if (/(save|bookmark|project|workspace|export|json|idea|store)/.test(q)) {
+    if (/(save|bookmark|project|workspace|export|json|idea|store|सेव्ह)/.test(q)) {
       return (
-        `Saving your projects is built right in:\n` +
-        `1. Tap "☆ Save" on any showcase project card.\n` +
-        `2. Or fill "Save Your Own Project Idea" in the My Saved section.\n` +
-        `3. Everything stays saved to your verified Gmail (${currentSession?.email || 'your Gmail'}) on this browser, and you can tap "Export JSON" or "Send to Krushna" anytime!`
+        `How to save your projects:\n` +
+        `1. Log in with your Gmail OTP.\n` +
+        `2. Tap "☆ Save" on any project card, or add your own plan under "My Saved".\n` +
+        `3. Saved projects stay linked to ${currentSession?.email || 'your Gmail'} on this browser, and you can Export JSON or Send to Krushna anytime!`
       );
     }
 
-    if (/(app|android|flutter|kotlin|react native|play store)/.test(q)) {
+    if (/(who|krushna|about|skill|tech|stack|experience|kon|कोण|काम)/.test(q)) {
       return (
-        `Krushna builds Android & cross-platform mobile apps using Kotlin/Java, Flutter, and React Native—including clean Material UI, Firebase/REST APIs, offline SQLite storage, push notifications, and Google Play Store release builds.`
+        `Krushna Narayan Gujar Patil is an App Developer & Web Developer specializing in:\n` +
+        `• Mobile Apps: Android (Kotlin/Java), Flutter, React Native\n` +
+        `• Web Apps: HTML5, CSS3, JavaScript, React, Next.js, Node.js\n` +
+        `• Databases & Tools: Firebase, MongoDB, SQL, GitHub & Play Store deployment.`
       );
     }
 
-    if (/(web|website|html|react|next|node|seo|hosting|github pages)/.test(q)) {
+    if (/(app|android|flutter|kotlin|react native|play store|apk|dukan|shop|ecommerce|अॅप)/.test(q)) {
       return (
-        `Krushna builds fast, mobile-first websites and full-stack web apps using HTML5, CSS3, JavaScript, React/Next.js, and Node.js—with SEO setup, custom UI/UX, OTP verification, and deployment on GitHub Pages, Vercel, or Render.`
+        `Yes! Krushna builds custom Android & cross-platform mobile apps (e-commerce, shop/billing, booking, business apps) using Kotlin, Flutter, and React Native—with Firebase/REST APIs, notifications, and Play Store release support. Message on WhatsApp 9673911067 or use the Cost Estimator after login!`
       );
     }
 
-    if (/(hi|hello|hey|namaste|namaskar|kaise|kasa)/.test(q)) {
-      return `Hello${currentSession?.name ? ' ' + currentSession.name : ''}! How can I help you with your app or website project today? You can ask about pricing, timelines, tech stack, or Krushna's WhatsApp/contact info.`;
+    if (/(web|website|html|react|next|node|seo|hosting|github pages|site|वेबसाइट)/.test(q)) {
+      return (
+        `Yes! Krushna builds fast, mobile-first websites, business landing pages, and full-stack web apps with React/Next.js, Node.js, SEO setup, and GitHub Pages / Vercel / Render deployment.`
+      );
+    }
+
+    if (/(thank|thanks|dhanyawad|धन्यवाद|ok|nice|good|great|super)/.test(q)) {
+      return `You're welcome! Let me know if you need pricing, timelines, or Krushna's WhatsApp (9673911067) anytime.`;
+    }
+
+    if (/(hi|hello|hey|namaste|namaskar|kaise|kasa|नमस्कार|हॅलो)/.test(q)) {
+      return `Hello${currentSession?.name ? ' ' + currentSession.name : ''}! How can I help you with your app or website project today? Ask about pricing, timelines, login help, or WhatsApp contact.`;
     }
 
     return (
-      `I can help you with:\n` +
-      `• App & Website pricing / Cost Estimator\n` +
-      `• Delivery timelines & tech stack (Android, Flutter, React, Node.js)\n` +
-      `• Saving & exporting your project ideas\n` +
-      `• Direct contact (WhatsApp 9673911067, Call 9373531067, Email krushnagujar55@gmail.com)\n\n` +
-      `Try asking: "How much for an Android app?" or "Give me WhatsApp number".`
+      `Thanks for your question about "${rawText}"!\n\n` +
+      `Krushna builds custom Android/Flutter apps and responsive websites tailored to your idea:\n` +
+      `• Use the Cost Estimator (after Gmail OTP login) to check budget & days.\n` +
+      `• Or contact Krushna directly on WhatsApp 9673911067 / Call 9373531067 / Gmail krushnagujar55@gmail.com to discuss your exact requirements.`
     );
   }
 
@@ -791,6 +825,9 @@
     const isClosed = aiDrawer?.hidden ?? true;
     setAiDrawerOpen(isClosed);
   });
+
+  loginAiBtn?.addEventListener('click', () => setAiDrawerOpen(true));
+  heroAiBtn?.addEventListener('click', () => setAiDrawerOpen(true));
 
   aiCloseBtn?.addEventListener('click', () => setAiDrawerOpen(false));
   aiClearBtn?.addEventListener('click', () => {
@@ -891,6 +928,7 @@
     if (loginOtpRow) loginOtpRow.hidden = true;
     if (loginOtpInput) loginOtpInput.value = '';
     setHint(loginStatusLine, 'We will send a 6-digit verification code to your Gmail.');
+    initAssistantChat();
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
