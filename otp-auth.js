@@ -20,8 +20,12 @@
   function getServerBaseUrl() {
     const configured = (getConfig().otpServerUrl || '').trim().replace(/\/+$/, '');
     if (configured) return configured;
-    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-      return window.location.origin;
+    const { hostname, protocol, origin } = window.location;
+    if (hostname === 'localhost' || hostname === '127.0.0.1') {
+      return origin;
+    }
+    if (protocol === 'file:' || hostname === '' || hostname === 'appassets.androidplatform.net') {
+      return 'http://127.0.0.1:3000';
     }
     return '';
   }
@@ -101,7 +105,8 @@
       mode: 'gmail-otp',
       email: data.email || email,
       provider: data.provider,
-      message: data.message
+      message: data.message,
+      devOtp: data.devOtp || null
     };
   }
 

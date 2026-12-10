@@ -211,14 +211,18 @@ app.post('/api/otp/send', async (req, res) => {
       lastSentAt: Date.now(),
       attempts: 0
     });
-    return res.json({
+    const body = {
       ok: true,
       provider,
       email,
       message: provider === 'dev-console'
-        ? `OTP generated in server console for ${email} (local dev mode).`
+        ? `Local test mode (Gmail App Password not set yet). Test OTP: ${code}`
         : `6-digit OTP sent to ${email}. Check Inbox or Spam.`
-    });
+    };
+    if (provider === 'dev-console') {
+      body.devOtp = code;
+    }
+    return res.json(body);
   } catch (err) {
     return res.status(503).json({ ok: false, error: err.message });
   }
