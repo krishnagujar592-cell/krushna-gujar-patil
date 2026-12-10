@@ -1,16 +1,18 @@
-// Firebase Phone SMS OTP + Optional Node.js Backend Configuration
-// 1. Create a free Firebase project at https://console.firebase.google.com/
-// 2. Authentication -> Sign-in method -> Enable "Phone"
-// 3. Authentication -> Settings -> Authorized domains -> Add:
-//    krishnagujar592-cell.github.io  (and localhost for local testing)
-// 4. Project Settings -> Your apps -> Web app -> Copy firebaseConfig below:
+// Gmail Login (Google Sign-In via Firebase) + Gmail Email OTP Server Configuration
+//
+// A) For "Continue with Gmail (Google Login)" on GitHub Pages:
+//    1. Create a free project at https://console.firebase.google.com/
+//    2. Authentication -> Sign-in method -> Enable "Google"
+//    3. Authentication -> Settings -> Authorized domains -> Add:
+//       krishnagujar592-cell.github.io  (and localhost for local testing)
+//    4. Project Settings -> Your apps -> Web app -> Paste firebaseConfig below.
+//
+// B) For sending 6-digit OTP directly to visitors' Gmail inbox:
+//    1. Host server/ (on Render, Railway, or locally) with GMAIL_USER & GMAIL_APP_PASSWORD in .env
+//    2. Set otpServerUrl below to your deployed server URL (e.g. "https://krushna-otp.onrender.com").
+//       When running locally on http://localhost:3000, the website detects it automatically.
 
 window.APP_OTP_CONFIG = {
-  defaultCountryCode: '+91',
-
-  // Optional: set to your deployed Node.js OTP server URL (e.g. "https://krushna-otp-server.onrender.com")
-  // or leave empty ("") to use Firebase Phone Auth directly on GitHub Pages.
-  // When running locally on http://localhost:3000, the site automatically detects http://localhost:3000.
   otpServerUrl: '',
 
   firebaseConfig: {

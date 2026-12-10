@@ -6,8 +6,6 @@
 
   let firebaseAuthMod = null;
   let firebaseAuth = null;
-  let recaptchaVerifier = null;
-  let confirmationResult = null;
 
   function getConfig() {
     return window.APP_OTP_CONFIG || {};
@@ -28,14 +26,12 @@
     return '';
   }
 
-  function normalizePhone(rawInput) {
-    const cleaned = String(rawInput || '').replace(/[\s()-]/g, '');
-    if (/^\+[1-9]\d{7,14}$/.test(cleaned)) return cleaned;
-    if (/^[6-9]\d{9}$/.test(cleaned)) {
-      const code = getConfig().defaultCountryCode || '+91';
-      return `${code}${cleaned}`;
+  function normalizeEmail(rawEmail) {
+    const cleaned = String(rawEmail || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleaned) || cleaned.length > 254) {
+      return null;
     }
-    return null;
+    return cleaned;
   }
 
   async function ensureFirebaseAuth() {
@@ -51,118 +47,92 @@
     return { auth: firebaseAuth, mod: firebaseAuthMod };
   }
 
-  function clearRecaptcha() {
-    if (recaptchaVerifier) {
-      try {
-        recaptchaVerifier.clear();
-      } catch {
-        // Ignore cleanup errors
-      }
-      recaptchaVerifier = null;
+  async function signInWithGmail() {
+    if (!hasRealFirebaseConfig()) {
+      throw new Error(
+        'Gmail Login needs your Firebase Web Config in firebase-config.js (enable Google provider in Firebase Console).'
+      );
     }
-    const container = document.getElementById('recaptcha-container');
-    if (container) container.replaceChildren();
-  }
-
-  async function sendViaFirebase(phone) {
     const { auth, mod } = await ensureFirebaseAuth();
-    clearRecaptcha();
-    recaptchaVerifier = new mod.RecaptchaVerifier(auth, 'recaptcha-container', {
-      size: 'invisible'
-    });
-    try {
-      confirmationResult = await mod.signInWithPhoneNumber(auth, phone, recaptchaVerifier);
-      return { ok: true, mode: 'firebase', phone };
-    } catch (err) {
-      clearRecaptcha();
-      throw err;
-    }
-  }
+    const provider = new mod.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
 
-  async function verifyViaFirebase(code) {
-    if (!confirmationResult) {
-      throw new Error('Please request an SMS OTP first.');
-    }
-    const cred = await confirmationResult.confirm(code);
-    const firebaseIdToken = await cred.user.getIdToken();
+    const result = await mod.signInWithPopup(auth, provider);
+    const user = result.user;
+    const firebaseIdToken = await user.getIdToken();
     return {
       ok: true,
-      mode: 'firebase',
-      phone: cred.user.phoneNumber,
-      firebaseIdToken,
-      verificationToken: null
+      mode: 'google-gmail',
+      name: user.displayName || '',
+      email: (user.email || '').toLowerCase(),
+      firebaseIdToken
     };
   }
 
-  async function sendViaServer(baseUrl, phone) {
+  async function signOutGmail() {
+    if (!firebaseAuth || !firebaseAuthMod) return;
+    await firebaseAuthMod.signOut(firebaseAuth);
+  }
+
+  async function sendEmailOtp(rawEmail) {
+    const email = normalizeEmail(rawEmail);
+    if (!email) {
+      throw new Error('Please enter a valid Gmail or email address.');
+    }
+
+    const baseUrl = getServerBaseUrl();
+    if (!baseUrl) {
+      throw new Error(
+        'Email OTP server is not connected yet. Deploy server/ (with GMAIL_APP_PASSWORD) and set otpServerUrl in firebase-config.js, or use Gmail Login.'
+      );
+    }
+
     const res = await fetch(`${baseUrl}/api/otp/send`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone })
+      body: JSON.stringify({ email })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.ok) {
-      throw new Error(data.error || 'OTP server could not send OTP.');
-    }
-    return { ok: true, mode: 'server', provider: data.provider, phone, message: data.message };
-  }
-
-  async function verifyViaServer(baseUrl, phone, code) {
-    const res = await fetch(`${baseUrl}/api/otp/verify`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone, code })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.ok) {
-      throw new Error(data.error || 'OTP verification failed.');
+      throw new Error(data.error || 'Could not send OTP to Gmail.');
     }
     return {
       ok: true,
-      mode: 'server',
-      phone: data.phone,
-      verificationToken: data.verificationToken,
-      firebaseIdToken: null
+      mode: 'gmail-otp',
+      email: data.email || email,
+      provider: data.provider,
+      message: data.message
     };
   }
 
-  async function sendOtp(rawPhone) {
-    const phone = normalizePhone(rawPhone);
-    if (!phone) {
-      throw new Error('Enter a valid 10-digit Indian mobile number or E.164 format (+91...).');
-    }
-
-    if (hasRealFirebaseConfig()) {
-      return sendViaFirebase(phone);
-    }
-
-    const baseUrl = getServerBaseUrl();
-    if (baseUrl) {
-      return sendViaServer(baseUrl, phone);
-    }
-
-    throw new Error(
-      'OTP not configured yet: paste your Firebase Web Config in firebase-config.js (for GitHub Pages) or run the Node.js server in server/.'
-    );
-  }
-
-  async function verifyOtp(rawPhone, code, activeMode) {
-    const phone = normalizePhone(rawPhone);
+  async function verifyEmailOtp(rawEmail, code) {
+    const email = normalizeEmail(rawEmail);
     const cleanCode = String(code || '').trim();
-    if (!phone || !/^\d{6}$/.test(cleanCode)) {
-      throw new Error('Please enter the 6-digit OTP code.');
-    }
-
-    if (activeMode === 'firebase' || (!activeMode && hasRealFirebaseConfig())) {
-      return verifyViaFirebase(cleanCode);
+    if (!email || !/^\d{6}$/.test(cleanCode)) {
+      throw new Error('Please enter a valid email and 6-digit OTP code.');
     }
 
     const baseUrl = getServerBaseUrl();
-    if (baseUrl) {
-      return verifyViaServer(baseUrl, phone, cleanCode);
+    if (!baseUrl) {
+      throw new Error('Email OTP server URL is not configured.');
     }
 
-    throw new Error('No active OTP provider found.');
+    const res = await fetch(`${baseUrl}/api/otp/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, code: cleanCode })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || 'Incorrect OTP code.');
+    }
+    return {
+      ok: true,
+      mode: 'gmail-otp',
+      email: data.email || email,
+      verificationToken: data.verificationToken,
+      firebaseIdToken: null
+    };
   }
 
   async function submitContactToServer(payload) {
@@ -182,18 +152,23 @@
   }
 
   function getActiveModeLabel() {
-    if (hasRealFirebaseConfig()) return 'Firebase SMS OTP Ready';
-    if (getServerBaseUrl()) return 'Node.js OTP Server Ready';
-    return 'Setup Required (firebase-config.js)';
+    const hasFb = hasRealFirebaseConfig();
+    const hasSrv = Boolean(getServerBaseUrl());
+    if (hasFb && hasSrv) return 'Gmail Login + Email OTP Ready';
+    if (hasFb) return 'Gmail Login Ready';
+    if (hasSrv) return 'Gmail OTP Server Ready';
+    return 'Gmail Setup Needed (firebase-config.js)';
   }
 
   window.OtpVerifier = {
-    normalizePhone,
+    normalizeEmail,
     hasRealFirebaseConfig,
     getServerBaseUrl,
     getActiveModeLabel,
-    sendOtp,
-    verifyOtp,
+    signInWithGmail,
+    signOutGmail,
+    sendEmailOtp,
+    verifyEmailOtp,
     submitContactToServer
   };
 })();

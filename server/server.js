@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import express from 'express';
+import nodemailer from 'nodemailer';
 
 dotenv.config();
 
@@ -40,29 +41,30 @@ app.use(
   })
 );
 
-/** In-memory store: phone -> { hash, expiresAt, lastSentAt, attempts } */
+/** In-memory store: email -> { hash, expiresAt, lastSentAt, attempts } */
 const otpStore = new Map();
 
-function normalizePhone(rawPhone) {
-  if (typeof rawPhone !== 'string') return null;
-  const cleaned = rawPhone.replace(/[\s()-]/g, '');
-  if (/^\+[1-9]\d{7,14}$/.test(cleaned)) return cleaned;
-  if (/^[6-9]\d{9}$/.test(cleaned)) return `+91${cleaned}`;
-  return null;
+function normalizeEmail(rawEmail) {
+  if (typeof rawEmail !== 'string') return null;
+  const cleaned = rawEmail.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleaned) || cleaned.length > 254) {
+    return null;
+  }
+  return cleaned;
 }
 
-function hashOtp(phone, code) {
-  return crypto.createHmac('sha256', OTP_SECRET).update(`${phone}:${code}`).digest('hex');
+function hashOtp(email, code) {
+  return crypto.createHmac('sha256', OTP_SECRET).update(`${email}:${code}`).digest('hex');
 }
 
-function createVerificationToken(phone) {
+function createVerificationToken(email) {
   const expiresAt = Date.now() + VERIFIED_TOKEN_TTL_MS;
-  const payload = Buffer.from(JSON.stringify({ phone, expiresAt })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({ email, expiresAt })).toString('base64url');
   const sig = crypto.createHmac('sha256', OTP_SECRET).update(payload).digest('base64url');
   return `${payload}.${sig}`;
 }
 
-function verifyVerificationToken(token, expectedPhone) {
+function verifyVerificationToken(token, expectedEmail) {
   if (typeof token !== 'string' || !token.includes('.')) return false;
   const [payload, sig] = token.split('.');
   const expectedSig = crypto.createHmac('sha256', OTP_SECRET).update(payload).digest('base64url');
@@ -72,79 +74,77 @@ function verifyVerificationToken(token, expectedPhone) {
 
   try {
     const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    return parsed.phone === expectedPhone && Number(parsed.expiresAt) > Date.now();
+    return parsed.email === expectedEmail && Number(parsed.expiresAt) > Date.now();
   } catch {
     return false;
   }
 }
 
-function getSmsProviderName() {
-  if (process.env.FAST2SMS_API_KEY) return 'fast2sms';
-  if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_PHONE_NUMBER) {
-    return 'twilio';
-  }
+function hasGmailCredentials() {
+  return Boolean(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
+}
+
+function getEmailProviderName() {
+  if (hasGmailCredentials()) return 'gmail-smtp';
   if (OTP_DEV_MODE) return 'dev-console';
   return 'unconfigured';
 }
 
-async function dispatchSmsOtp(phone, code) {
-  if (process.env.FAST2SMS_API_KEY) {
-    const localTen = phone.replace(/^\+91/, '');
-    const res = await fetch('https://www.fast2sms.com/dev/bulkV2', {
-      method: 'POST',
-      headers: {
-        authorization: process.env.FAST2SMS_API_KEY,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        route: 'otp',
-        variables_values: code,
-        numbers: localTen
-      })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || data.return === false) {
-      throw new Error(data.message || 'Fast2SMS failed to send OTP');
+function createGmailTransport() {
+  return nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+      user: process.env.GMAIL_USER,
+      pass: process.env.GMAIL_APP_PASSWORD
     }
-    return 'fast2sms';
-  }
+  });
+}
 
-  if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_PHONE_NUMBER) {
-    const auth = Buffer.from(
-      `${process.env.TWILIO_ACCOUNT_SID}:${process.env.TWILIO_AUTH_TOKEN}`
-    ).toString('base64');
-    const body = new URLSearchParams({
-      To: phone,
-      From: process.env.TWILIO_PHONE_NUMBER,
-      Body: `Your Krushna Gujar Patil verification OTP is ${code}. Valid for 5 minutes.`
+async function sendGmailOtp(recipientEmail, code) {
+  if (hasGmailCredentials()) {
+    const transporter = createGmailTransport();
+    await transporter.sendMail({
+      from: `"Krushna Gujar Patil" <${process.env.GMAIL_USER}>`,
+      to: recipientEmail,
+      subject: `${code} is your verification OTP — Krushna Gujar Patil`,
+      text: `Hello,\n\nYour 6-digit verification OTP is: ${code}\nThis code expires in 5 minutes.\n\nIf you did not request this, you can safely ignore this email.\n\n— Krushna Gujar Patil (App & Web Developer)`,
+      html: `
+        <div style="font-family:system-ui,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;background:#faf3e8;color:#1e1510;border-radius:14px;border:1px solid #e4d4be;">
+          <h2 style="margin:0 0 8px;font-family:Georgia,serif;color:#7a492e;">Krushna Gujar Patil</h2>
+          <p style="margin:0 0 16px;color:#694e3f;font-size:14px;">Email Verification Code</p>
+          <div style="background:#fffbf5;border:1px solid #dcc7ad;border-radius:10px;padding:18px;text-align:center;margin-bottom:16px;">
+            <span style="font-size:30px;font-weight:800;letter-spacing:6px;color:#1e1510;">${code}</span>
+          </div>
+          <p style="margin:0;font-size:13px;color:#694e3f;">This OTP is valid for <strong>5 minutes</strong>. Enter it on the website to verify your Gmail and send your message.</p>
+        </div>
+      `
     });
-    const res = await fetch(
-      `https://api.twilio.com/2010-04-01/Accounts/${process.env.TWILIO_ACCOUNT_SID}/Messages.json`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Basic ${auth}`,
-          'Content-Type': 'application/x-www-form-urlencoded'
-        },
-        body
-      }
-    );
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      throw new Error(`Twilio error: ${errText || res.status}`);
-    }
-    return 'twilio';
+    return 'gmail-smtp';
   }
 
   if (OTP_DEV_MODE) {
-    console.log(`[OTP DEV MODE] OTP for ${phone}: ${code} (expires in 5 min)`);
+    console.log(`[OTP DEV MODE] Gmail OTP for ${recipientEmail}: ${code} (expires in 5 min)`);
     return 'dev-console';
   }
 
-  throw new Error('No SMS provider configured. Set FAST2SMS_API_KEY, Twilio credentials, or OTP_DEV_MODE=true.');
+  throw new Error('Gmail SMTP is not configured. Set GMAIL_USER and GMAIL_APP_PASSWORD in server/.env (or OTP_DEV_MODE=true for local test).');
 }
 
-async function verifyFirebaseIdToken(idToken, expectedPhone) {
+async function notifyOwnerByEmail(entry) {
+  if (!hasGmailCredentials()) return false;
+  const ownerEmail = process.env.GMAIL_USER;
+  const transporter = createGmailTransport();
+  await transporter.sendMail({
+    from: `"Portfolio Contact" <${ownerEmail}>`,
+    to: ownerEmail,
+    replyTo: entry.email,
+    subject: `[Portfolio Inquiry] ${entry.type} — ${entry.name}`,
+    text: `New verified inquiry on your website:\n\nName: ${entry.name}\nVerified Email: ${entry.email}\nPhone: ${entry.phone || 'Not provided'}\nProject Type: ${entry.type}\nVerified Via: ${entry.verifiedVia}\n\nMessage:\n${entry.message}`
+  });
+  return true;
+}
+
+async function verifyFirebaseEmailToken(idToken, expectedEmail) {
   const apiKey = process.env.FIREBASE_WEB_API_KEY;
   if (!apiKey || typeof idToken !== 'string' || !idToken) return false;
 
@@ -159,7 +159,12 @@ async function verifyFirebaseIdToken(idToken, expectedPhone) {
   if (!res.ok) return false;
   const data = await res.json().catch(() => null);
   const user = data?.users?.[0];
-  return Boolean(user && user.phoneNumber === expectedPhone);
+  return Boolean(
+    user &&
+    typeof user.email === 'string' &&
+    user.email.toLowerCase() === expectedEmail &&
+    user.emailVerified
+  );
 }
 
 async function saveSubmission(entry) {
@@ -178,29 +183,29 @@ async function saveSubmission(entry) {
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
-    smsProvider: getSmsProviderName(),
+    emailProvider: getEmailProviderName(),
     firebaseVerifyEnabled: Boolean(process.env.FIREBASE_WEB_API_KEY)
   });
 });
 
 app.post('/api/otp/send', async (req, res) => {
-  const phone = normalizePhone(req.body?.phone);
-  if (!phone) {
-    return res.status(400).json({ ok: false, error: 'Enter a valid phone number (e.g. +919673911067).' });
+  const email = normalizeEmail(req.body?.email);
+  if (!email) {
+    return res.status(400).json({ ok: false, error: 'Enter a valid Gmail / email address.' });
   }
 
-  const existing = otpStore.get(phone);
+  const existing = otpStore.get(email);
   if (existing && Date.now() - existing.lastSentAt < RESEND_COOLDOWN_MS) {
     const waitSec = Math.ceil((RESEND_COOLDOWN_MS - (Date.now() - existing.lastSentAt)) / 1000);
     return res.status(429).json({ ok: false, error: `Please wait ${waitSec}s before requesting another OTP.` });
   }
 
   const code = String(crypto.randomInt(100000, 1000000));
-  const hash = hashOtp(phone, code);
+  const hash = hashOtp(email, code);
 
   try {
-    const provider = await dispatchSmsOtp(phone, code);
-    otpStore.set(phone, {
+    const provider = await sendGmailOtp(email, code);
+    otpStore.set(email, {
       hash,
       expiresAt: Date.now() + OTP_EXPIRY_MS,
       lastSentAt: Date.now(),
@@ -209,9 +214,10 @@ app.post('/api/otp/send', async (req, res) => {
     return res.json({
       ok: true,
       provider,
+      email,
       message: provider === 'dev-console'
-        ? 'OTP generated in server console (local dev mode).'
-        : 'OTP sent via SMS.'
+        ? `OTP generated in server console for ${email} (local dev mode).`
+        : `6-digit OTP sent to ${email}. Check Inbox or Spam.`
     });
   } catch (err) {
     return res.status(503).json({ ok: false, error: err.message });
@@ -219,70 +225,70 @@ app.post('/api/otp/send', async (req, res) => {
 });
 
 app.post('/api/otp/verify', (req, res) => {
-  const phone = normalizePhone(req.body?.phone);
+  const email = normalizeEmail(req.body?.email);
   const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
 
-  if (!phone || !/^\d{6}$/.test(code)) {
-    return res.status(400).json({ ok: false, error: 'Valid phone number and 6-digit OTP are required.' });
+  if (!email || !/^\d{6}$/.test(code)) {
+    return res.status(400).json({ ok: false, error: 'Valid email address and 6-digit OTP are required.' });
   }
 
-  const record = otpStore.get(phone);
+  const record = otpStore.get(email);
   if (!record) {
     return res.status(400).json({ ok: false, error: 'No active OTP found. Please request a new OTP.' });
   }
   if (Date.now() > record.expiresAt) {
-    otpStore.delete(phone);
+    otpStore.delete(email);
     return res.status(400).json({ ok: false, error: 'OTP expired. Please request a new OTP.' });
   }
   if (record.attempts >= MAX_VERIFY_ATTEMPTS) {
-    otpStore.delete(phone);
+    otpStore.delete(email);
     return res.status(429).json({ ok: false, error: 'Too many wrong attempts. Request a new OTP.' });
   }
 
-  const candidateHash = hashOtp(phone, code);
+  const candidateHash = hashOtp(email, code);
   const matches = crypto.timingSafeEqual(Buffer.from(candidateHash), Buffer.from(record.hash));
   if (!matches) {
     record.attempts += 1;
     return res.status(401).json({ ok: false, error: 'Incorrect OTP code.' });
   }
 
-  otpStore.delete(phone);
-  const verificationToken = createVerificationToken(phone);
-  return res.json({ ok: true, phone, verificationToken });
+  otpStore.delete(email);
+  const verificationToken = createVerificationToken(email);
+  return res.json({ ok: true, email, verificationToken });
 });
 
 app.post('/api/contact', async (req, res) => {
   const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
-  const phone = normalizePhone(req.body?.phone);
-  const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
+  const email = normalizeEmail(req.body?.email);
+  const phone = typeof req.body?.phone === 'string' ? req.body.phone.trim() : '';
   const type = typeof req.body?.type === 'string' ? req.body.type.trim() : 'Project Inquiry';
   const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
   const verificationToken = req.body?.verificationToken;
   const firebaseIdToken = req.body?.firebaseIdToken;
 
-  if (!name || !phone || !message) {
-    return res.status(400).json({ ok: false, error: 'Name, verified phone, and message are required.' });
+  if (!name || !email || !message) {
+    return res.status(400).json({ ok: false, error: 'Name, verified email, and message are required.' });
   }
 
   let verifiedVia = null;
-  if (verifyVerificationToken(verificationToken, phone)) {
-    verifiedVia = 'otp-server';
-  } else if (await verifyFirebaseIdToken(firebaseIdToken, phone)) {
-    verifiedVia = 'firebase-phone-auth';
+  if (verifyVerificationToken(verificationToken, email)) {
+    verifiedVia = 'gmail-otp';
+  } else if (await verifyFirebaseEmailToken(firebaseIdToken, email)) {
+    verifiedVia = 'google-gmail-login';
   }
 
   if (!verifiedVia) {
     return res.status(403).json({
       ok: false,
-      error: 'Phone OTP verification failed or expired. Please verify your phone again.'
+      error: 'Email verification failed or expired. Please verify via Gmail Login or Email OTP.'
     });
   }
 
   const entry = {
     id: crypto.randomUUID(),
     name,
-    phone,
     email,
+    phone,
     type,
     message,
     verifiedVia,
@@ -290,8 +296,15 @@ app.post('/api/contact', async (req, res) => {
   };
 
   await saveSubmission(entry);
-  console.log(`[VERIFIED INQUIRY] ${name} (${phone}) via ${verifiedVia}: ${type}`);
-  return res.status(201).json({ ok: true, id: entry.id, verifiedVia });
+  let ownerNotified = false;
+  try {
+    ownerNotified = await notifyOwnerByEmail(entry);
+  } catch (err) {
+    console.warn('[Owner Email Warning]', err.message);
+  }
+
+  console.log(`[VERIFIED INQUIRY] ${name} (${email}) via ${verifiedVia}: ${type}`);
+  return res.status(201).json({ ok: true, id: entry.id, verifiedVia, ownerNotified });
 });
 
 // Block direct static serving of server files and dotfiles
@@ -305,5 +318,5 @@ app.use((req, res, next) => {
 app.use(express.static(SITE_ROOT));
 
 app.listen(PORT, () => {
-  console.log(`Krushna OTP Server listening on http://localhost:${PORT} (provider: ${getSmsProviderName()})`);
+  console.log(`Krushna Gmail OTP Server listening on http://localhost:${PORT} (provider: ${getEmailProviderName()})`);
 });
