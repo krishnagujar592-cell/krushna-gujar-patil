@@ -259,7 +259,12 @@
   function hasVerificationBackend() {
     const v = window.OtpVerifier;
     if (!v) return false;
-    return Boolean(v.hasRealFirebaseConfig() || v.getAppsScriptUrl() || v.getServerBaseUrl());
+    return Boolean(
+      v.hasRealFirebaseConfig() ||
+      v.hasRealEmailJsConfig() ||
+      v.getAppsScriptUrl() ||
+      v.getServerBaseUrl()
+    );
   }
 
   function resetVerification() {
@@ -308,7 +313,7 @@
   resetVerification();
 
   senderEmailInput?.addEventListener('input', () => {
-    if (authState.verified && authState.mode === 'gmail-otp') {
+    if (authState.verified && (authState.mode === 'gmail-otp' || authState.mode === 'emailjs-otp')) {
       resetVerification();
       setOtpStatus('Gmail changed — please verify OTP again.');
     }
@@ -393,7 +398,7 @@
     verifyOtpBtn.textContent = 'Verifying...';
 
     try {
-      const result = await window.OtpVerifier.verifyEmailOtp(rawEmail, code);
+      const result = await window.OtpVerifier.verifyEmailOtp(rawEmail, code, authState.mode);
       applyVerifiedState(
         {
           email: result.email,
