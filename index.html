@@ -14,6 +14,99 @@
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
+  <!-- Full-Screen Gmail OTP Login Gate (shown first before accessing website) -->
+  <section class="login-gate" id="loginGate" aria-label="Customer Gmail OTP Login">
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="login-topbar container">
+      <div class="brand">
+        <img src="logo.jpg" alt=".kg logo" class="brand-logo" />
+        <span class="brand-text">
+          <strong>Krushna Gujar Patil</strong>
+          <small>App &amp; Web Developer</small>
+        </span>
+      </div>
+      <button
+        type="button"
+        class="icon-btn"
+        id="loginThemeToggle"
+        aria-label="Toggle light or dark theme"
+        title="Switch theme"
+      >
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div class="login-wrap container">
+      <div class="login-card glass-card">
+        <div class="login-brand-row">
+          <img src="logo.jpg" alt=".kg logo" class="avatar-logo" />
+          <div>
+            <span class="eyebrow">Customer Portal</span>
+            <h1>Welcome to Krushna's Portfolio</h1>
+          </div>
+        </div>
+
+        <p class="login-subtitle">
+          Log in with your <strong>Gmail OTP</strong> to unlock the full website, bookmark projects, save your own app/web plans, and estimate project costs.
+        </p>
+
+        <form id="loginForm" novalidate>
+          <div class="form-row">
+            <label for="loginName">Your Full Name</label>
+            <input type="text" id="loginName" placeholder="Enter your name" required />
+          </div>
+
+          <div class="form-row">
+            <label for="loginEmail">Your Gmail / Email</label>
+            <div class="otp-input-group">
+              <input
+                type="email"
+                id="loginEmail"
+                placeholder="yourname@gmail.com"
+                required
+              />
+              <button type="button" class="btn btn-primary btn-sm" id="loginSendOtpBtn">Send OTP</button>
+            </div>
+            <p class="otp-hint" id="loginStatusLine">We will send a 6-digit verification code to your Gmail.</p>
+          </div>
+
+          <div class="form-row" id="loginOtpRow" hidden>
+            <label for="loginOtpInput">Enter 6-Digit Gmail OTP</label>
+            <div class="otp-input-group">
+              <input
+                type="text"
+                id="loginOtpInput"
+                inputmode="numeric"
+                maxlength="6"
+                autocomplete="one-time-code"
+                placeholder="6-digit OTP"
+              />
+              <button type="submit" class="btn btn-primary btn-sm" id="loginVerifyBtn">Verify &amp; Login</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="login-perks">
+          <span>✓ Real Gmail OTP</span>
+          <span>✓ Saved Projects Per Gmail</span>
+          <span>✓ Cost Estimator</span>
+        </div>
+
+        <div class="login-direct-contact">
+          Need quick help? <a href="tel:+919673911067">Call 9673911067</a> • <a href="mailto:krushnagujar555@gmail.com">krushnagujar555@gmail.com</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Website Shell (Unlocked after Customer Gmail Login) -->
+  <div id="siteShell" hidden>
   <header class="site-header" id="top">
     <div class="container nav-wrap">
       <a href="#top" class="brand" aria-label="Krushna Gujar Patil Home">
@@ -27,12 +120,20 @@
       <nav class="nav-links" id="navMenu" aria-label="Primary navigation">
         <a href="#about">About</a>
         <a href="#services">Services</a>
-        <a href="#skills">Skills</a>
         <a href="#projects">Projects</a>
+        <a href="#my-workspace">My Saved <span class="nav-count" id="savedCountBadge">0</span></a>
+        <a href="#estimator">Estimator</a>
         <a href="#contact">Contact</a>
       </nav>
 
       <div class="nav-actions">
+        <div class="account-pill hide-mobile" id="accountChip" title="Logged in customer">
+          <span class="account-avatar" id="accountAvatar">U</span>
+          <span class="account-email" id="accountEmailText">user@gmail.com</span>
+        </div>
+
+        <button type="button" class="btn btn-secondary btn-sm" id="logoutBtn" title="Logout and switch Gmail">Logout</button>
+
         <button
           type="button"
           class="icon-btn"
@@ -48,8 +149,6 @@
             <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"></path>
           </svg>
         </button>
-
-        <a href="#contact" class="btn btn-primary btn-sm hide-mobile">Hire Me</a>
 
         <button
           type="button"
@@ -374,7 +473,10 @@
               <div class="project-tags">
                 <span>Flutter</span><span>Firebase</span><span>REST API</span>
               </div>
-              <button type="button" class="btn-link project-detail-btn" data-project="smartshop">View Details →</button>
+              <div class="project-actions">
+                <button type="button" class="btn-link project-detail-btn" data-project="smartshop">View Details →</button>
+                <button type="button" class="btn btn-secondary btn-sm save-project-btn" data-save-project="smartshop">☆ Save</button>
+              </div>
             </div>
           </article>
 
@@ -389,7 +491,10 @@
               <div class="project-tags">
                 <span>React</span><span>Node.js</span><span>CSS Grid</span>
               </div>
-              <button type="button" class="btn-link project-detail-btn" data-project="portal">View Details →</button>
+              <div class="project-actions">
+                <button type="button" class="btn-link project-detail-btn" data-project="portal">View Details →</button>
+                <button type="button" class="btn btn-secondary btn-sm save-project-btn" data-save-project="portal">☆ Save</button>
+              </div>
             </div>
           </article>
 
@@ -404,7 +509,10 @@
               <div class="project-tags">
                 <span>Kotlin</span><span>SQLite</span><span>Material 3</span>
               </div>
-              <button type="button" class="btn-link project-detail-btn" data-project="tracker">View Details →</button>
+              <div class="project-actions">
+                <button type="button" class="btn-link project-detail-btn" data-project="tracker">View Details →</button>
+                <button type="button" class="btn btn-secondary btn-sm save-project-btn" data-save-project="tracker">☆ Save</button>
+              </div>
             </div>
           </article>
 
@@ -419,9 +527,156 @@
               <div class="project-tags">
                 <span>HTML5</span><span>JavaScript</span><span>Responsive</span>
               </div>
-              <button type="button" class="btn-link project-detail-btn" data-project="booking">View Details →</button>
+              <div class="project-actions">
+                <button type="button" class="btn-link project-detail-btn" data-project="booking">View Details →</button>
+                <button type="button" class="btn btn-secondary btn-sm save-project-btn" data-save-project="booking">☆ Save</button>
+              </div>
             </div>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Customer Saved Projects & Workspace -->
+    <section class="section" id="my-workspace">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">Customer Workspace</span>
+          <h2>My Saved Projects &amp; Ideas</h2>
+          <p id="workspaceOwnerLine">Your saved projects and custom requirements are tied to your Gmail account.</p>
+        </div>
+
+        <div class="workspace-grid">
+          <div class="glass-card reveal">
+            <div class="workspace-card-head">
+              <h3>Bookmarked Showcase Projects</h3>
+              <button type="button" class="btn btn-secondary btn-sm" id="exportProjectsBtn">Export JSON</button>
+            </div>
+            <div class="saved-list" id="savedBookmarksList">
+              <p class="empty-note">No saved showcase projects yet. Tap <strong>☆ Save</strong> on any project above.</p>
+            </div>
+
+            <hr class="soft-divider" />
+
+            <div class="workspace-card-head">
+              <h3>My Custom Project Plans</h3>
+            </div>
+            <div class="saved-list" id="customProjectsList">
+              <p class="empty-note">Add your app or website idea on the right to keep it saved for your next visit.</p>
+            </div>
+          </div>
+
+          <form class="glass-card reveal" id="customProjectForm" novalidate>
+            <h3>Save Your Own Project Idea</h3>
+            <div class="form-row">
+              <label for="customProjectTitle">Project Name</label>
+              <input type="text" id="customProjectTitle" placeholder="e.g. Grocery Delivery App" required />
+            </div>
+
+            <div class="form-row">
+              <label for="customProjectCategory">Category</label>
+              <select id="customProjectCategory">
+                <option value="Mobile App">Mobile App</option>
+                <option value="Website / Web App">Website / Web App</option>
+                <option value="App + Website">App + Website</option>
+                <option value="UI/UX Redesign">UI/UX Redesign</option>
+              </select>
+            </div>
+
+            <div class="form-row">
+              <label for="customProjectBudget">Target Budget / Timeline</label>
+              <input type="text" id="customProjectBudget" placeholder="e.g. ₹15,000 • 3 weeks" />
+            </div>
+
+            <div class="form-row">
+              <label for="customProjectNotes">Key Features &amp; Notes</label>
+              <textarea id="customProjectNotes" rows="3" placeholder="Login, Admin panel, Payment, etc." required></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save to My Account</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Project Cost & Timeline Estimator -->
+    <section class="section section-alt" id="estimator">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">Smart Planner</span>
+          <h2>App &amp; Website Cost Estimator</h2>
+          <p>Select what you need to see an instant time &amp; budget estimate, then save it to your account.</p>
+        </div>
+
+        <div class="estimator-grid glass-card reveal">
+          <div class="estimator-controls">
+            <div class="form-row">
+              <label for="estPlatform">What do you want to build?</label>
+              <select id="estPlatform">
+                <option value="web" data-cost="8000" data-days="7">Business Portfolio / Landing Website</option>
+                <option value="webapp" data-cost="16000" data-days="14">Full-Stack Web Application</option>
+                <option value="app" data-cost="20000" data-days="18">Android / Cross-Platform Mobile App</option>
+                <option value="both" data-cost="32000" data-days="28">Complete Mobile App + Website</option>
+              </select>
+            </div>
+
+            <div class="form-row">
+              <label>Extra Features</label>
+              <div class="feature-checks" id="estFeatures">
+                <label class="check-pill"><input type="checkbox" value="Gmail / OTP Auth" data-cost="2500" data-days="2" checked /> Gmail / OTP Auth</label>
+                <label class="check-pill"><input type="checkbox" value="Admin Dashboard" data-cost="5000" data-days="5" /> Admin Dashboard</label>
+                <label class="check-pill"><input type="checkbox" value="Payment Integration" data-cost="4000" data-days="3" /> Payment Integration</label>
+                <label class="check-pill"><input type="checkbox" value="Push Notifications" data-cost="2500" data-days="2" /> Push Notifications</label>
+                <label class="check-pill"><input type="checkbox" value="Custom UI/UX & Logo" data-cost="3000" data-days="3" /> Custom UI/UX &amp; Logo</label>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <label for="estSpeed">Delivery Speed</label>
+              <select id="estSpeed">
+                <option value="standard" data-mult="1">Standard Timeline</option>
+                <option value="fast" data-mult="1.25">Fast-Track Priority (+25%)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="estimator-result">
+            <span class="eyebrow">Instant Estimate</span>
+            <div class="est-price" id="estPriceRange">₹10,500 – ₹13,500</div>
+            <p class="est-days" id="estTimelineText">Estimated delivery: ~9 days</p>
+            <p class="est-summary" id="estSummaryText">Business Portfolio / Landing Website + Gmail / OTP Auth</p>
+
+            <div class="est-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="saveEstimateBtn">Save Estimate to My Projects</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="sendEstimateBtn">Send to Krushna</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section class="section" id="faq">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">FAQ</span>
+          <h2>Common Questions</h2>
+          <p>Everything you need to know before starting your app or website.</p>
+        </div>
+
+        <div class="faq-list reveal">
+          <details class="faq-item" open>
+            <summary>How long does it take to build a website or mobile app?</summary>
+            <p>A clean business or portfolio website usually takes 5–10 days. A custom Android/Flutter app or full-stack web app takes 2–4 weeks depending on features.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Do you handle hosting, GitHub Pages, or Play Store publishing?</summary>
+            <p>Yes! I help deploy websites on GitHub Pages, Vercel, or custom domains, and prepare release APK/AAB builds for Google Play Store.</p>
+          </details>
+          <details class="faq-item">
+            <summary>How are my saved projects stored on this portal?</summary>
+            <p>Your bookmarked projects and custom plans are saved securely in your browser tied to your verified Gmail address, and you can export them anytime as JSON or send them directly to me.</p>
+          </details>
         </div>
       </div>
     </section>
@@ -573,6 +828,9 @@
       <p class="copyright">© <span id="yearNow">2026</span> Krushna Gujar Patil. All rights reserved.</p>
     </div>
   </footer>
+  </div><!-- /#siteShell -->
+
+  <button type="button" class="scroll-top-btn" id="scrollTopBtn" aria-label="Scroll back to top" hidden>↑</button>
 
   <!-- Project Details Modal (in-page, no alert/new tab) -->
   <div class="modal-backdrop" id="projectModal" hidden>

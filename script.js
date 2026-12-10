@@ -1,45 +1,83 @@
 (() => {
   'use strict';
 
+  const SESSION_KEY = 'kgp_session_v1';
+  const DATA_KEY_PREFIX = 'kgp_customer_data_';
+
   const html = document.documentElement;
   const themeToggle = document.getElementById('themeToggle');
+  const loginThemeToggle = document.getElementById('loginThemeToggle');
   const menuToggle = document.getElementById('menuToggle');
   const navMenu = document.getElementById('navMenu');
   const toast = document.getElementById('toast');
   const yearNow = document.getElementById('yearNow');
+  const scrollTopBtn = document.getElementById('scrollTopBtn');
+
+  const loginGate = document.getElementById('loginGate');
+  const siteShell = document.getElementById('siteShell');
+  const loginForm = document.getElementById('loginForm');
+  const loginNameInput = document.getElementById('loginName');
+  const loginEmailInput = document.getElementById('loginEmail');
+  const loginSendOtpBtn = document.getElementById('loginSendOtpBtn');
+  const loginOtpRow = document.getElementById('loginOtpRow');
+  const loginOtpInput = document.getElementById('loginOtpInput');
+  const loginVerifyBtn = document.getElementById('loginVerifyBtn');
+  const loginStatusLine = document.getElementById('loginStatusLine');
+
+  const accountAvatar = document.getElementById('accountAvatar');
+  const accountEmailText = document.getElementById('accountEmailText');
+  const logoutBtn = document.getElementById('logoutBtn');
+  const savedCountBadge = document.getElementById('savedCountBadge');
+  const workspaceOwnerLine = document.getElementById('workspaceOwnerLine');
+  const savedBookmarksList = document.getElementById('savedBookmarksList');
+  const customProjectsList = document.getElementById('customProjectsList');
+  const customProjectForm = document.getElementById('customProjectForm');
+  const exportProjectsBtn = document.getElementById('exportProjectsBtn');
 
   if (yearNow) {
     yearNow.textContent = String(new Date().getFullYear());
   }
 
   // Safe localStorage helpers (sandboxes may restrict storage)
-  function getSavedTheme() {
+  function storageGet(key) {
     try {
-      return localStorage.getItem('kgp-chocolate-theme');
+      return localStorage.getItem(key);
     } catch {
       return null;
     }
   }
 
-  function saveTheme(theme) {
+  function storageSet(key, value) {
     try {
-      localStorage.setItem('kgp-chocolate-theme', theme);
+      localStorage.setItem(key, value);
     } catch {
       // Ignore storage errors in restricted environments
     }
   }
 
-  const savedTheme = getSavedTheme();
+  function storageRemove(key) {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  // Theme handling
+  const savedTheme = storageGet('kgp-chocolate-theme');
   if (savedTheme === 'light' || savedTheme === 'dark') {
     html.setAttribute('data-theme', savedTheme);
   }
 
-  themeToggle?.addEventListener('click', () => {
+  function toggleTheme() {
     const next = html.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
     html.setAttribute('data-theme', next);
-    saveTheme(next);
+    storageSet('kgp-chocolate-theme', next);
     showToast(next === 'light' ? 'White Chocolate theme' : 'Dark Chocolate theme');
-  });
+  }
+
+  themeToggle?.addEventListener('click', toggleTheme);
+  loginThemeToggle?.addEventListener('click', toggleTheme);
 
   // Mobile navigation toggle
   function setMenuOpen(open) {
@@ -121,10 +159,11 @@
   setupFilter('data-skill-filter', '#skillsGrid .skill-item', 'data-category');
   setupFilter('data-project-filter', '#projectsGrid .project-card', 'data-project-type');
 
-  // Project detail modal
+  // Project details catalog
   const PROJECT_DETAILS = {
     smartshop: {
       type: 'Mobile App • Sample Showcase',
+      category: 'Mobile App Development',
       title: 'SmartShop Commerce App',
       desc: 'A complete mobile shopping experience engineered for smooth browsing, fast checkout, and live order updates.',
       points: [
@@ -135,6 +174,7 @@
     },
     portal: {
       type: 'Web App • Sample Showcase',
+      category: 'Website / Web App',
       title: 'Business Portal & Dashboard',
       desc: 'A responsive web portal helping businesses manage leads, client records, and monthly KPIs from any device.',
       points: [
@@ -145,6 +185,7 @@
     },
     tracker: {
       type: 'Mobile App • Sample Showcase',
+      category: 'Mobile App Development',
       title: 'Daily Expense & Task Tracker',
       desc: 'An offline-first productivity and personal finance app designed for daily speed and zero clutter.',
       points: [
@@ -155,6 +196,7 @@
     },
     booking: {
       type: 'Website • Sample Showcase',
+      category: 'Website / Web App',
       title: 'Modern Service & Booking Site',
       desc: 'High-conversion business website with transparent service tiers and direct customer contact.',
       points: [
@@ -210,12 +252,14 @@
     }
   });
 
-  // Contact form + Gmail OTP verification
+  // Contact form elements
   const contactForm = document.getElementById('contactForm');
   const formFeedback = document.getElementById('formFeedback');
   const senderNameInput = document.getElementById('senderName');
   const senderEmailInput = document.getElementById('senderEmail');
   const senderPhoneInput = document.getElementById('senderPhone');
+  const projectTypeSelect = document.getElementById('projectType');
+  const messageBodyInput = document.getElementById('messageBody');
   const sendOtpBtn = document.getElementById('sendOtpBtn');
   const otpVerifyRow = document.getElementById('otpVerifyRow');
   const otpInput = document.getElementById('otpInput');
@@ -224,6 +268,11 @@
   const otpModeBadge = document.getElementById('otpModeBadge');
   const submitContactBtn = document.getElementById('submitContactBtn');
 
+  let currentSession = null;
+  let loginOtpMode = null;
+  let loginCooldownId = null;
+  let contactCooldownId = null;
+
   let authState = {
     verified: false,
     email: null,
@@ -231,39 +280,474 @@
     firebaseIdToken: null,
     verificationToken: null
   };
-  let resendTimerId = null;
 
-  function setOtpStatus(text, kind = '') {
-    if (!otpStatusLine) return;
-    otpStatusLine.textContent = text;
-    otpStatusLine.className = kind ? `otp-hint ${kind}` : 'otp-hint';
+  function setHint(el, text, kind = '') {
+    if (!el) return;
+    el.textContent = text;
+    el.className = kind ? `otp-hint ${kind}` : 'otp-hint';
   }
 
-  function applyVerifiedState(nextState, badgeText) {
-    authState = { ...nextState, verified: true };
+  function startCooldown(button, timerSetter, defaultLabel, seconds = 30) {
+    if (!button) return;
+    let left = seconds;
+    button.disabled = true;
+    button.textContent = `Resend (${left}s)`;
+    const id = setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(id);
+        button.disabled = false;
+        button.textContent = defaultLabel;
+      } else {
+        button.textContent = `Resend (${left}s)`;
+      }
+    }, 1000);
+    timerSetter(id);
+  }
+
+  function prefillContactInquiry(category, summaryText) {
+    if (projectTypeSelect && category) {
+      const matched = Array.from(projectTypeSelect.options).find((o) =>
+        o.value.toLowerCase().includes(category.toLowerCase())
+      );
+      if (matched) projectTypeSelect.value = matched.value;
+    }
+    if (messageBodyInput && summaryText) {
+      messageBodyInput.value = summaryText;
+    }
+    document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  // Per-Customer Saved Projects Storage (keyed by verified Gmail)
+  function getCustomerDataKey(email) {
+    return `${DATA_KEY_PREFIX}${email}`;
+  }
+
+  function loadCustomerData(email) {
+    if (!email) return { bookmarks: [], customProjects: [] };
+    try {
+      const raw = storageGet(getCustomerDataKey(email));
+      if (!raw) return { bookmarks: [], customProjects: [] };
+      const parsed = JSON.parse(raw);
+      return {
+        bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [],
+        customProjects: Array.isArray(parsed.customProjects) ? parsed.customProjects : []
+      };
+    } catch {
+      return { bookmarks: [], customProjects: [] };
+    }
+  }
+
+  function saveCustomerData(email, data) {
+    if (!email) return;
+    storageSet(getCustomerDataKey(email), JSON.stringify(data));
+  }
+
+  function renderWorkspace() {
+    if (!currentSession?.email) return;
+    const data = loadCustomerData(currentSession.email);
+    const totalCount = data.bookmarks.length + data.customProjects.length;
+    if (savedCountBadge) savedCountBadge.textContent = String(totalCount);
+
+    if (workspaceOwnerLine) {
+      workspaceOwnerLine.textContent = `Signed in as ${currentSession.name} (${currentSession.email}) — all saved projects stay linked to this Gmail.`;
+    }
+
+    // Update bookmark buttons on showcase cards
+    document.querySelectorAll('.save-project-btn').forEach((btn) => {
+      const id = btn.getAttribute('data-save-project');
+      const isSaved = Boolean(id && data.bookmarks.includes(id));
+      btn.classList.toggle('is-saved', isSaved);
+      btn.textContent = isSaved ? '★ Saved' : '☆ Save';
+    });
+
+    // Render bookmarked showcase items
+    if (savedBookmarksList) {
+      if (!data.bookmarks.length) {
+        const empty = document.createElement('p');
+        empty.className = 'empty-note';
+        empty.textContent = 'No saved showcase projects yet. Tap ☆ Save on any project above.';
+        savedBookmarksList.replaceChildren(empty);
+      } else {
+        const nodes = data.bookmarks
+          .map((id) => ({ id, info: PROJECT_DETAILS[id] }))
+          .filter((item) => Boolean(item.info))
+          .map(({ id, info }) => {
+            const card = document.createElement('div');
+            card.className = 'saved-item';
+
+            const top = document.createElement('div');
+            top.className = 'saved-item-top';
+            const title = document.createElement('strong');
+            title.textContent = info.title;
+            const meta = document.createElement('span');
+            meta.className = 'saved-item-meta';
+            meta.textContent = info.type;
+            top.append(title, meta);
+
+            const desc = document.createElement('p');
+            desc.textContent = info.desc;
+
+            const actions = document.createElement('div');
+            actions.className = 'saved-item-actions';
+
+            const reqBtn = document.createElement('button');
+            reqBtn.type = 'button';
+            reqBtn.className = 'btn btn-primary btn-sm';
+            reqBtn.textContent = 'Request Similar';
+            reqBtn.addEventListener('click', () => {
+              prefillContactInquiry(
+                info.category,
+                `I would like a project similar to "${info.title}".`
+              );
+            });
+
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'btn btn-secondary btn-sm';
+            removeBtn.textContent = 'Remove';
+            removeBtn.addEventListener('click', () => {
+              const latest = loadCustomerData(currentSession.email);
+              latest.bookmarks = latest.bookmarks.filter((item) => item !== id);
+              saveCustomerData(currentSession.email, latest);
+              renderWorkspace();
+              showToast('Removed from saved projects');
+            });
+
+            actions.append(reqBtn, removeBtn);
+            card.append(top, desc, actions);
+            return card;
+          });
+        savedBookmarksList.replaceChildren(...nodes);
+      }
+    }
+
+    // Render custom saved projects
+    if (customProjectsList) {
+      if (!data.customProjects.length) {
+        const empty = document.createElement('p');
+        empty.className = 'empty-note';
+        empty.textContent = 'No custom project plans saved yet. Add your idea on the right!';
+        customProjectsList.replaceChildren(empty);
+      } else {
+        const nodes = data.customProjects.map((proj) => {
+          const card = document.createElement('div');
+          card.className = 'saved-item';
+
+          const top = document.createElement('div');
+          top.className = 'saved-item-top';
+          const title = document.createElement('strong');
+          title.textContent = proj.title;
+          const meta = document.createElement('span');
+          meta.className = 'saved-item-meta';
+          meta.textContent = proj.budget ? `${proj.category} • ${proj.budget}` : proj.category;
+          top.append(title, meta);
+
+          const notes = document.createElement('p');
+          notes.textContent = proj.notes;
+
+          const actions = document.createElement('div');
+          actions.className = 'saved-item-actions';
+
+          const sendBtn = document.createElement('button');
+          sendBtn.type = 'button';
+          sendBtn.className = 'btn btn-primary btn-sm';
+          sendBtn.textContent = 'Send to Krushna';
+          sendBtn.addEventListener('click', () => {
+            prefillContactInquiry(
+              proj.category,
+              `Project: ${proj.title}\nBudget/Timeline: ${proj.budget || 'Flexible'}\nRequirements: ${proj.notes}`
+            );
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn btn-secondary btn-sm';
+          delBtn.textContent = 'Delete';
+          delBtn.addEventListener('click', () => {
+            const latest = loadCustomerData(currentSession.email);
+            latest.customProjects = latest.customProjects.filter((item) => item.id !== proj.id);
+            saveCustomerData(currentSession.email, latest);
+            renderWorkspace();
+            showToast('Project plan deleted');
+          });
+
+          actions.append(sendBtn, delBtn);
+          card.append(top, notes, actions);
+          return card;
+        });
+        customProjectsList.replaceChildren(...nodes);
+      }
+    }
+  }
+
+  document.querySelectorAll('.save-project-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!currentSession?.email) return;
+      const id = btn.getAttribute('data-save-project');
+      if (!id) return;
+      const data = loadCustomerData(currentSession.email);
+      if (data.bookmarks.includes(id)) {
+        data.bookmarks = data.bookmarks.filter((item) => item !== id);
+        showToast('Removed from saved projects');
+      } else {
+        data.bookmarks.push(id);
+        showToast('Project saved to your Gmail account!');
+      }
+      saveCustomerData(currentSession.email, data);
+      renderWorkspace();
+    });
+  });
+
+  function addCustomProject(title, category, budget, notes) {
+    if (!currentSession?.email) return;
+    const data = loadCustomerData(currentSession.email);
+    data.customProjects.unshift({
+      id: `${Date.now()}-${Math.random().toString(16).slice(2, 7)}`,
+      title,
+      category,
+      budget,
+      notes,
+      createdAt: new Date().toISOString()
+    });
+    saveCustomerData(currentSession.email, data);
+    renderWorkspace();
+  }
+
+  customProjectForm?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const title = document.getElementById('customProjectTitle')?.value.trim() || '';
+    const category = document.getElementById('customProjectCategory')?.value || 'Mobile App';
+    const budget = document.getElementById('customProjectBudget')?.value.trim() || '';
+    const notes = document.getElementById('customProjectNotes')?.value.trim() || '';
+
+    if (!title || !notes) {
+      showToast('Please enter project name and notes');
+      return;
+    }
+
+    addCustomProject(title, category, budget, notes);
+    customProjectForm.reset();
+    showToast('Saved to My Custom Project Plans!');
+  });
+
+  exportProjectsBtn?.addEventListener('click', () => {
+    if (!currentSession?.email) return;
+    const data = loadCustomerData(currentSession.email);
+    const payload = {
+      customer: currentSession,
+      exportedAt: new Date().toISOString(),
+      ...data
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `krushna-projects-${currentSession.email.split('@')[0]}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    showToast('Downloaded saved projects JSON');
+  });
+
+  // App & Website Cost Estimator
+  const estPlatform = document.getElementById('estPlatform');
+  const estFeatures = document.getElementById('estFeatures');
+  const estSpeed = document.getElementById('estSpeed');
+  const estPriceRange = document.getElementById('estPriceRange');
+  const estTimelineText = document.getElementById('estTimelineText');
+  const estSummaryText = document.getElementById('estSummaryText');
+  const saveEstimateBtn = document.getElementById('saveEstimateBtn');
+  const sendEstimateBtn = document.getElementById('sendEstimateBtn');
+
+  function computeEstimate() {
+    const platOpt = estPlatform?.selectedOptions?.[0];
+    const baseCost = Number(platOpt?.getAttribute('data-cost') || 8000);
+    const baseDays = Number(platOpt?.getAttribute('data-days') || 7);
+    const platLabel = platOpt?.textContent?.trim() || 'Website';
+
+    const checked = Array.from(estFeatures?.querySelectorAll('input:checked') || []);
+    const featCost = checked.reduce((sum, el) => sum + Number(el.getAttribute('data-cost') || 0), 0);
+    const featDays = checked.reduce((sum, el) => sum + Number(el.getAttribute('data-days') || 0), 0);
+    const featNames = checked.map((el) => el.value);
+
+    const speedOpt = estSpeed?.selectedOptions?.[0];
+    const mult = Number(speedOpt?.getAttribute('data-mult') || 1);
+
+    const low = Math.round((baseCost + featCost) * mult);
+    const high = Math.round(low * 1.25);
+    const days = Math.max(4, Math.round((baseDays + featDays) / (mult > 1 ? 1.3 : 1)));
+
+    const priceText = `₹${low.toLocaleString('en-IN')} – ₹${high.toLocaleString('en-IN')}`;
+    const timelineText = `Estimated delivery: ~${days} days`;
+    const summaryText = featNames.length ? `${platLabel} + ${featNames.join(', ')}` : platLabel;
+
+    if (estPriceRange) estPriceRange.textContent = priceText;
+    if (estTimelineText) estTimelineText.textContent = timelineText;
+    if (estSummaryText) estSummaryText.textContent = summaryText;
+
+    return { platLabel, priceText, timelineText, summaryText, days };
+  }
+
+  estPlatform?.addEventListener('change', computeEstimate);
+  estSpeed?.addEventListener('change', computeEstimate);
+  estFeatures?.addEventListener('change', computeEstimate);
+  computeEstimate();
+
+  saveEstimateBtn?.addEventListener('click', () => {
+    const est = computeEstimate();
+    addCustomProject(
+      `${est.platLabel} (Estimate)`,
+      est.platLabel.includes('App') ? 'Mobile App' : 'Website / Web App',
+      `${est.priceText} • ~${est.days} days`,
+      est.summaryText
+    );
+    showToast('Estimate saved to My Projects!');
+    document.getElementById('my-workspace')?.scrollIntoView({ behavior: 'smooth' });
+  });
+
+  sendEstimateBtn?.addEventListener('click', () => {
+    const est = computeEstimate();
+    prefillContactInquiry(
+      est.platLabel.includes('App') ? 'Mobile App' : 'Website',
+      `Estimate Request:\nScope: ${est.summaryText}\nEstimated Budget: ${est.priceText}\nTimeline: ~${est.days} days`
+    );
+  });
+
+  // Sync Contact Form with logged-in customer
+  function applyVerifiedContactState(email, mode, tokens = {}) {
+    authState = {
+      verified: true,
+      email,
+      mode,
+      firebaseIdToken: tokens.firebaseIdToken || null,
+      verificationToken: tokens.verificationToken || null
+    };
     if (otpVerifyRow) otpVerifyRow.hidden = true;
     if (otpModeBadge) {
-      otpModeBadge.textContent = badgeText;
+      otpModeBadge.textContent = '✓ Gmail Verified';
       otpModeBadge.classList.add('verified');
     }
     if (submitContactBtn) {
       submitContactBtn.disabled = false;
       submitContactBtn.textContent = 'Send Verified Message';
     }
+    setHint(otpStatusLine, `Verified: ${email}`, 'ok');
   }
 
-  function hasVerificationBackend() {
-    const v = window.OtpVerifier;
-    if (!v) return false;
-    return Boolean(
-      v.hasRealFirebaseConfig() ||
-      v.hasRealEmailJsConfig() ||
-      v.getAppsScriptUrl() ||
-      v.getServerBaseUrl()
-    );
+  function unlockWebsite(session) {
+    currentSession = session;
+    storageSet(SESSION_KEY, JSON.stringify(session));
+
+    if (loginGate) loginGate.hidden = true;
+    if (siteShell) siteShell.hidden = false;
+
+    if (accountAvatar) accountAvatar.textContent = (session.name || session.email || 'U')[0].toUpperCase();
+    if (accountEmailText) accountEmailText.textContent = session.email;
+
+    if (senderNameInput && !senderNameInput.value.trim()) senderNameInput.value = session.name;
+    if (senderEmailInput) senderEmailInput.value = session.email;
+    applyVerifiedContactState(session.email, 'login-verified');
+
+    renderWorkspace();
+    triggerRevealObserver();
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
-  function resetVerification() {
+  function lockWebsite() {
+    currentSession = null;
+    storageRemove(SESSION_KEY);
+    if (siteShell) siteShell.hidden = true;
+    if (loginGate) loginGate.hidden = false;
+    if (loginOtpRow) loginOtpRow.hidden = true;
+    if (loginOtpInput) loginOtpInput.value = '';
+    setHint(loginStatusLine, 'We will send a 6-digit verification code to your Gmail.');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  // Login Gate OTP Flow
+  loginSendOtpBtn?.addEventListener('click', async () => {
+    if (!window.OtpVerifier || !loginEmailInput) return;
+    const name = loginNameInput?.value.trim() || '';
+    const rawEmail = loginEmailInput.value.trim();
+
+    if (!name) {
+      setHint(loginStatusLine, 'Please enter your name first.', 'err');
+      loginNameInput?.focus();
+      return;
+    }
+
+    clearInterval(loginCooldownId);
+    loginSendOtpBtn.disabled = true;
+    loginSendOtpBtn.textContent = 'Sending...';
+    setHint(loginStatusLine, 'Sending 6-digit OTP to your Gmail...');
+
+    try {
+      const result = await window.OtpVerifier.sendEmailOtp(rawEmail);
+      loginOtpMode = result.mode;
+      if (loginOtpRow) loginOtpRow.hidden = false;
+      loginOtpInput?.focus();
+      setHint(loginStatusLine, result.message || `OTP sent to ${result.email}.`, 'ok');
+      showToast(`OTP sent to ${result.email}`);
+      startCooldown(loginSendOtpBtn, (id) => { loginCooldownId = id; }, 'Resend OTP', 30);
+    } catch (err) {
+      loginSendOtpBtn.disabled = false;
+      loginSendOtpBtn.textContent = 'Send OTP';
+      setHint(loginStatusLine, err.message || 'Could not send OTP.', 'err');
+      showToast(err.message || 'OTP send failed');
+    }
+  });
+
+  loginForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!window.OtpVerifier || !loginEmailInput || !loginOtpInput) return;
+
+    const name = loginNameInput?.value.trim() || '';
+    const rawEmail = loginEmailInput.value.trim();
+    const code = loginOtpInput.value.trim();
+
+    if (!name) {
+      setHint(loginStatusLine, 'Please enter your name.', 'err');
+      return;
+    }
+
+    if (loginVerifyBtn) {
+      loginVerifyBtn.disabled = true;
+      loginVerifyBtn.textContent = 'Verifying...';
+    }
+
+    try {
+      const result = await window.OtpVerifier.verifyEmailOtp(rawEmail, code, loginOtpMode);
+      showToast('Welcome! Gmail verified.');
+      unlockWebsite({
+        name,
+        email: result.email,
+        loggedInAt: new Date().toISOString()
+      });
+    } catch (err) {
+      setHint(loginStatusLine, err.message || 'Invalid OTP code.', 'err');
+      showToast(err.message || 'Invalid OTP');
+    } finally {
+      if (loginVerifyBtn) {
+        loginVerifyBtn.disabled = false;
+        loginVerifyBtn.textContent = 'Verify & Login';
+      }
+    }
+  });
+
+  logoutBtn?.addEventListener('click', () => {
+    lockWebsite();
+    showToast('Logged out successfully');
+  });
+
+  // Contact Form OTP re-verification (if customer changes email inside contact form)
+  senderEmailInput?.addEventListener('input', () => {
+    const typed = window.OtpVerifier?.normalizeEmail(senderEmailInput.value.trim());
+    if (currentSession && typed === currentSession.email) {
+      applyVerifiedContactState(currentSession.email, 'login-verified');
+      return;
+    }
     authState = {
       verified: false,
       email: null,
@@ -271,69 +755,38 @@
       firebaseIdToken: null,
       verificationToken: null
     };
-    const backendActive = hasVerificationBackend();
-    if (senderEmailInput) senderEmailInput.readOnly = false;
-    if (sendOtpBtn) sendOtpBtn.hidden = false;
-    if (submitContactBtn) {
-      submitContactBtn.disabled = backendActive;
-      submitContactBtn.textContent = backendActive ? 'Verify Gmail to Send' : 'Prepare Email Message';
-    }
     if (otpModeBadge) {
-      otpModeBadge.textContent = backendActive
-        ? (window.OtpVerifier?.getActiveModeLabel() || 'Gmail OTP Protected')
-        : 'Direct Email Mode';
+      otpModeBadge.textContent = 'Verify New Gmail';
       otpModeBadge.classList.remove('verified');
     }
-  }
-
-  function startResendCooldown(seconds = 30) {
-    if (!sendOtpBtn) return;
-    clearInterval(resendTimerId);
-    let left = seconds;
-    sendOtpBtn.disabled = true;
-    sendOtpBtn.textContent = `Resend (${left}s)`;
-    resendTimerId = setInterval(() => {
-      left -= 1;
-      if (left <= 0) {
-        clearInterval(resendTimerId);
-        sendOtpBtn.disabled = false;
-        sendOtpBtn.textContent = 'Resend OTP';
-      } else {
-        sendOtpBtn.textContent = `Resend (${left}s)`;
-      }
-    }, 1000);
-  }
-
-  resetVerification();
-
-  senderEmailInput?.addEventListener('input', () => {
-    if (authState.verified && (authState.mode === 'gmail-otp' || authState.mode === 'emailjs-otp')) {
-      resetVerification();
-      setOtpStatus('Gmail changed — please verify OTP again.');
+    if (submitContactBtn) {
+      submitContactBtn.disabled = true;
+      submitContactBtn.textContent = 'Verify Gmail to Send';
     }
+    setHint(otpStatusLine, 'Gmail changed — click Send OTP to verify this address.');
   });
 
   sendOtpBtn?.addEventListener('click', async () => {
     if (!window.OtpVerifier || !senderEmailInput) return;
     const rawEmail = senderEmailInput.value.trim();
 
-    clearInterval(resendTimerId);
+    clearInterval(contactCooldownId);
     sendOtpBtn.disabled = true;
     sendOtpBtn.textContent = 'Sending...';
-    setOtpStatus('Sending 6-digit OTP to your Gmail...');
+    setHint(otpStatusLine, 'Sending 6-digit OTP to your Gmail...');
 
     try {
       const result = await window.OtpVerifier.sendEmailOtp(rawEmail);
       authState.mode = result.mode;
       if (otpVerifyRow) otpVerifyRow.hidden = false;
       otpInput?.focus();
-      setOtpStatus(result.message || `6-digit OTP sent to ${result.email}.`, 'ok');
+      setHint(otpStatusLine, result.message || `6-digit OTP sent to ${result.email}.`, 'ok');
       showToast(`OTP sent to ${result.email}`);
-      startResendCooldown(30);
+      startCooldown(sendOtpBtn, (id) => { contactCooldownId = id; }, 'Resend OTP', 30);
     } catch (err) {
       sendOtpBtn.disabled = false;
       sendOtpBtn.textContent = 'Send OTP';
-      setOtpStatus(err.message || 'Could not send Email OTP.', 'err');
+      setHint(otpStatusLine, err.message || 'Could not send Email OTP.', 'err');
       showToast(err.message || 'OTP send failed');
     }
   });
@@ -348,19 +801,10 @@
 
     try {
       const result = await window.OtpVerifier.verifyEmailOtp(rawEmail, code, authState.mode);
-      applyVerifiedState(
-        {
-          email: result.email,
-          mode: result.mode,
-          firebaseIdToken: null,
-          verificationToken: result.verificationToken
-        },
-        '✓ Gmail OTP Verified'
-      );
-      setOtpStatus(`Verified: ${result.email}`, 'ok');
+      applyVerifiedContactState(result.email, result.mode, result);
       showToast('Gmail OTP verified!');
     } catch (err) {
-      setOtpStatus(err.message || 'Invalid OTP code.', 'err');
+      setHint(otpStatusLine, err.message || 'Invalid OTP code.', 'err');
       showToast(err.message || 'Invalid OTP');
     } finally {
       verifyOtpBtn.disabled = false;
@@ -373,25 +817,22 @@
     if (!formFeedback) return;
 
     const name = senderNameInput?.value.trim() || '';
-    const typedEmail = window.OtpVerifier?.normalizeEmail(senderEmailInput?.value.trim() || '') || '';
     const phone = senderPhoneInput?.value.trim() || '';
-    const type = document.getElementById('projectType')?.value || 'Project Inquiry';
-    const message = document.getElementById('messageBody')?.value.trim() || '';
+    const type = projectTypeSelect?.value || 'Project Inquiry';
+    const message = messageBodyInput?.value.trim() || '';
 
     formFeedback.replaceChildren();
     formFeedback.className = 'form-feedback';
 
-    const backendActive = hasVerificationBackend();
-    if (backendActive && (!authState.verified || !authState.email)) {
+    if (!authState.verified || !authState.email) {
       formFeedback.classList.add('err');
-      formFeedback.textContent = 'Please sign in with Gmail or verify your Email OTP first.';
+      formFeedback.textContent = 'Please verify your Gmail with OTP first.';
       return;
     }
 
-    const activeEmail = authState.email || typedEmail;
-    if (!name || !activeEmail || !message) {
+    if (!name || !message) {
       formFeedback.classList.add('err');
-      formFeedback.textContent = 'Please enter your name, valid Gmail/email, and project details.';
+      formFeedback.textContent = 'Please enter your name and project details.';
       return;
     }
 
@@ -401,11 +842,12 @@
     }
 
     let serverSaved = null;
-    if (backendActive && authState.verified) {
+    const serverBaseUrl = window.OtpVerifier?.getServerBaseUrl();
+    if (serverBaseUrl && (authState.verificationToken || authState.firebaseIdToken)) {
       try {
-        serverSaved = await window.OtpVerifier?.submitContactToServer({
+        serverSaved = await window.OtpVerifier.submitContactToServer({
           name,
-          email: activeEmail,
+          email: authState.email,
           phone,
           type,
           message,
@@ -423,22 +865,17 @@
       }
     }
 
-    const subjectPrefix = authState.verified ? '[Portfolio - Gmail Verified]' : '[Portfolio]';
-    const subject = encodeURIComponent(`${subjectPrefix} ${type} — ${name}`);
+    const subject = encodeURIComponent(`[Portfolio - Gmail Verified] ${type} — ${name}`);
     const body = encodeURIComponent(
-      `Hi Krushna,\n\nName: ${name}\nGmail: ${activeEmail}\nPhone: ${phone || 'Not provided'}\nProject Type: ${type}\n\nDetails:\n${message}`
+      `Hi Krushna,\n\nName: ${name}\nVerified Gmail: ${authState.email}\nPhone: ${phone || 'Not provided'}\nProject Type: ${type}\n\nDetails:\n${message}`
     );
     const mailtoHref = `mailto:krushnagujar555@gmail.com?subject=${subject}&body=${body}`;
 
     formFeedback.classList.add('ok');
     const summary = document.createElement('p');
-    if (serverSaved?.id) {
-      summary.textContent = `Thanks, ${name}! Verified inquiry saved (#${serverSaved.id.slice(0, 8)})${serverSaved.ownerNotified ? ' and emailed to Krushna' : ''}.`;
-    } else if (authState.verified) {
-      summary.textContent = `Thanks, ${name}! Gmail (${activeEmail}) verified — tap below to send directly to krushnagujar555@gmail.com.`;
-    } else {
-      summary.textContent = `Thanks, ${name}! Your message is ready — tap "Open Email App" to send to krushnagujar555@gmail.com.`;
-    }
+    summary.textContent = serverSaved?.id
+      ? `Thanks, ${name}! Verified inquiry saved (#${serverSaved.id.slice(0, 8)})${serverSaved.ownerNotified ? ' and emailed to Krushna' : ''}.`
+      : `Thanks, ${name}! Gmail (${authState.email}) verified — tap below to send directly to krushnagujar555@gmail.com.`;
 
     const box = document.createElement('div');
     box.className = 'mailto-box';
@@ -458,27 +895,54 @@
 
     if (submitContactBtn) {
       submitContactBtn.disabled = false;
-      submitContactBtn.textContent = authState.verified ? 'Send Verified Message' : 'Prepare Email Message';
+      submitContactBtn.textContent = 'Send Verified Message';
     }
     showToast(serverSaved?.id ? 'Verified inquiry saved!' : 'Ready to send email.');
   });
 
+  // Scroll-to-top button
+  window.addEventListener('scroll', () => {
+    if (!scrollTopBtn) return;
+    scrollTopBtn.hidden = window.scrollY < 320;
+  }, { passive: true });
+
+  scrollTopBtn?.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
   // Scroll reveal animations
-  const revealEls = document.querySelectorAll('.reveal');
-  if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.12 }
-    );
-    revealEls.forEach((el) => observer.observe(el));
-  } else {
-    revealEls.forEach((el) => el.classList.add('is-visible'));
+  function triggerRevealObserver() {
+    const revealEls = document.querySelectorAll('.reveal');
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.1 }
+      );
+      revealEls.forEach((el) => observer.observe(el));
+    } else {
+      revealEls.forEach((el) => el.classList.add('is-visible'));
+    }
   }
+
+  // Boot: restore existing verified customer session or show Login Gate
+  try {
+    const rawSession = storageGet(SESSION_KEY);
+    if (rawSession) {
+      const parsed = JSON.parse(rawSession);
+      if (parsed?.email && parsed?.name) {
+        unlockWebsite(parsed);
+        return;
+      }
+    }
+  } catch {
+    storageRemove(SESSION_KEY);
+  }
+  lockWebsite();
 })();
