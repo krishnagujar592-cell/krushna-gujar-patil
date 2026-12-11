@@ -377,7 +377,7 @@
     return null;
   }
 
-  async function hashPassword(password, salt) {
+  async function hashPassword(password, salt, iterations = 100000) {
     if (window.crypto?.subtle) {
       const enc = new TextEncoder();
       const keyMaterial = await window.crypto.subtle.importKey(
@@ -388,13 +388,24 @@
         ['deriveBits']
       );
       const bits = await window.crypto.subtle.deriveBits(
-        { name: 'PBKDF2', salt: enc.encode(salt), iterations: 100000, hash: 'SHA-256' },
+        { name: 'PBKDF2', salt: enc.encode(salt), iterations, hash: 'SHA-256' },
         keyMaterial,
         256
       );
       return Array.from(new Uint8Array(bits), (b) => b.toString(16).padStart(2, '0')).join('');
     }
     return sha256Hex(`${salt}:${password}`);
+  }
+
+  function constantTimeEqual(a, b) {
+    if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) {
+      return false;
+    }
+    let diff = 0;
+    for (let i = 0; i < a.length; i += 1) {
+      diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    }
+    return diff === 0;
   }
 
   function loadAccountsMap() {
@@ -455,6 +466,313 @@
     }
 
     return { ok: true, mode: 'password', name: record.name, email };
+  }
+
+  const SEC_ACCOUNTS_KEY = 'kgp_sec_accounts_v2';
+  const SEC_PBKDF2_ITERS = 210000;
+  const SEC_MAX_ATTEMPTS = 5;
+  const SEC_LOCKOUT_MS = 15 * 60 * 1000;
+
+  function loadSecAccountsMap() {
+    try {
+      const raw = localStorage.getItem(SEC_ACCOUNTS_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function saveSecAccountsMap(map) {
+    try {
+      localStorage.setItem(SEC_ACCOUNTS_KEY, JSON.stringify(map));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function evaluatePasswordStrength(rawPassword) {
+    const pw = typeof rawPassword === 'string' ? rawPassword : '';
+    const checks = {
+      length: pw.length >= 8,
+      upper: /[A-Z]/.test(pw),
+      lower: /[a-z]/.test(pw),
+      number: /[0-9]/.test(pw),
+      symbol: /[^A-Za-z0-9]/.test(pw)
+    };
+    const score = Object.values(checks).filter(Boolean).length;
+    const valid = checks.length && checks.upper && checks.lower && checks.number && checks.symbol;
+    let label = 'Too Weak';
+    if (valid && pw.length >= 12) label = 'Very Strong';
+    else if (valid) label = 'Strong';
+    else if (score >= 3) label = 'Fair';
+    else if (pw.length > 0) label = 'Weak';
+    return { valid, score, label, checks };
+  }
+
+  function formatLockoutRemaining(ms) {
+    const totalSec = Math.max(1, Math.ceil(ms / 1000));
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    return mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+  }
+
+  function toBase64Url(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 1) {
+      bin += String.fromCharCode(bytes[i]);
+    }
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  }
+
+  function fromBase64Url(str) {
+    const padded = String(str || '').replace(/-/g, '+').replace(/_/g, '/');
+    const padLen = (4 - (padded.length % 4)) % 4;
+    const bin = atob(padded + '='.repeat(padLen));
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) {
+      out[i] = bin.charCodeAt(i);
+    }
+    return out;
+  }
+
+  function isBiometricSupported() {
+    return Boolean(
+      typeof window !== 'undefined' &&
+      window.PublicKeyCredential &&
+      window.navigator?.credentials?.create &&
+      window.navigator?.credentials?.get
+    );
+  }
+
+  function hasAnySecureAccount() {
+    return Object.keys(loadSecAccountsMap()).length > 0;
+  }
+
+  function hasBiometricForPhone(rawPhone) {
+    const phone = normalizePhone(rawPhone);
+    if (!phone) return false;
+    const rec = loadSecAccountsMap()[phone];
+    return Boolean(rec && rec.biometricCredId);
+  }
+
+  function getAccountSecurityInfo(rawPhone) {
+    const phone = normalizePhone(rawPhone);
+    if (!phone) return null;
+    const rec = loadSecAccountsMap()[phone];
+    if (!rec) return null;
+    return {
+      phone: rec.phone,
+      name: rec.name,
+      hasBiometric: Boolean(rec.biometricCredId),
+      blockedCount: Number(rec.blockedCount || 0),
+      lastLoginAt: rec.lastLoginAt || null
+    };
+  }
+
+  async function registerSecureAccount(rawName, rawPhone, password) {
+    const name = String(rawName || '').trim();
+    const phone = normalizePhone(rawPhone);
+    const strength = evaluatePasswordStrength(password);
+
+    if (!name) throw new Error('Please enter your full name.');
+    if (!phone) throw new Error('Enter a valid 10-digit WhatsApp / mobile number.');
+    if (!strength.valid) {
+      throw new Error('Password must be 8+ chars with uppercase (A-Z), lowercase (a-z), number (0-9), and symbol (@#$!).');
+    }
+
+    const accounts = loadSecAccountsMap();
+    if (accounts[phone]) {
+      throw new Error('An account for this mobile number already exists. Switch to "Secure Login".');
+    }
+
+    const salt = generateSalt();
+    const hash = await hashPassword(password, salt, SEC_PBKDF2_ITERS);
+    const nowIso = new Date().toISOString();
+
+    accounts[phone] = {
+      name,
+      phone,
+      salt,
+      hash,
+      iterations: SEC_PBKDF2_ITERS,
+      failedAttempts: 0,
+      lockedUntil: 0,
+      blockedCount: 0,
+      biometricCredId: null,
+      createdAt: nowIso,
+      lastLoginAt: nowIso
+    };
+    saveSecAccountsMap(accounts);
+    return {
+      ok: true,
+      mode: 'secure-password',
+      name,
+      phone,
+      hasBiometric: false,
+      blockedCount: 0,
+      lastLoginAt: nowIso
+    };
+  }
+
+  async function loginSecureAccount(rawPhone, password) {
+    const phone = normalizePhone(rawPhone);
+    if (!phone) throw new Error('Enter a valid 10-digit WhatsApp / mobile number.');
+    if (typeof password !== 'string' || !password) {
+      throw new Error('Please enter your password.');
+    }
+
+    const accounts = loadSecAccountsMap();
+    const rec = accounts[phone];
+    if (!rec) {
+      throw new Error('No secure account found for this number. Create one first.');
+    }
+
+    const now = Date.now();
+    if (rec.lockedUntil && now < Number(rec.lockedUntil)) {
+      const rem = formatLockoutRemaining(Number(rec.lockedUntil) - now);
+      throw new Error(`Security lock active after 5 wrong attempts. Try again in ${rem}.`);
+    }
+
+    if (rec.lockedUntil && now >= Number(rec.lockedUntil)) {
+      rec.lockedUntil = 0;
+      rec.failedAttempts = 0;
+    }
+
+    const iters = Number(rec.iterations) || SEC_PBKDF2_ITERS;
+    const candidateHash = await hashPassword(password, rec.salt, iters);
+    if (!constantTimeEqual(candidateHash, rec.hash)) {
+      rec.failedAttempts = Number(rec.failedAttempts || 0) + 1;
+      if (rec.failedAttempts >= SEC_MAX_ATTEMPTS) {
+        rec.lockedUntil = now + SEC_LOCKOUT_MS;
+        rec.failedAttempts = 0;
+        rec.blockedCount = Number(rec.blockedCount || 0) + 1;
+        saveSecAccountsMap(accounts);
+        throw new Error('Too many wrong passwords (5/5). Account locked for 15 minutes for security.');
+      }
+      saveSecAccountsMap(accounts);
+      const left = SEC_MAX_ATTEMPTS - rec.failedAttempts;
+      throw new Error(`Incorrect password. ${left} attempt${left === 1 ? '' : 's'} remaining before 15m lock.`);
+    }
+
+    const nowIso = new Date().toISOString();
+    rec.failedAttempts = 0;
+    rec.lockedUntil = 0;
+    rec.lastLoginAt = nowIso;
+    saveSecAccountsMap(accounts);
+
+    return {
+      ok: true,
+      mode: 'secure-password',
+      name: rec.name,
+      phone: rec.phone,
+      hasBiometric: Boolean(rec.biometricCredId),
+      blockedCount: Number(rec.blockedCount || 0),
+      lastLoginAt: nowIso
+    };
+  }
+
+  async function registerBiometricForPhone(rawPhone) {
+    if (!isBiometricSupported()) {
+      throw new Error('Fingerprint / Face Lock is not supported in this browser.');
+    }
+    const phone = normalizePhone(rawPhone);
+    if (!phone) throw new Error('Valid mobile number required.');
+
+    const accounts = loadSecAccountsMap();
+    const rec = accounts[phone];
+    if (!rec) throw new Error('Account not found.');
+
+    const challenge = new Uint8Array(32);
+    window.crypto.getRandomValues(challenge);
+    const userIdBytes = new TextEncoder().encode(phone);
+
+    const credential = await window.navigator.credentials.create({
+      publicKey: {
+        challenge,
+        rp: { name: 'Krushna Narayan Gujar Patil Portal' },
+        user: {
+          id: userIdBytes,
+          name: phone,
+          displayName: rec.name || phone
+        },
+        pubKeyCredParams: [
+          { type: 'public-key', alg: -7 },
+          { type: 'public-key', alg: -257 }
+        ],
+        authenticatorSelection: {
+          authenticatorAttachment: 'platform',
+          userVerification: 'required'
+        },
+        timeout: 60000
+      }
+    });
+
+    if (!credential || !credential.rawId) {
+      throw new Error('Fingerprint / Face registration was cancelled.');
+    }
+
+    rec.biometricCredId = toBase64Url(new Uint8Array(credential.rawId));
+    saveSecAccountsMap(accounts);
+    return { ok: true, phone: rec.phone, biometricEnabled: true };
+  }
+
+  async function loginWithBiometric(rawPhone) {
+    if (!isBiometricSupported()) {
+      throw new Error('Fingerprint / Face Lock is not supported in this browser.');
+    }
+    const phone = normalizePhone(rawPhone);
+    if (!phone) throw new Error('Enter your registered mobile number first.');
+
+    const accounts = loadSecAccountsMap();
+    const rec = accounts[phone];
+    if (!rec) {
+      throw new Error('No account found for this number. Create an account first.');
+    }
+    const now = Date.now();
+    if (rec.lockedUntil && now < Number(rec.lockedUntil)) {
+      const rem = formatLockoutRemaining(Number(rec.lockedUntil) - now);
+      throw new Error(`Security lock active. Try again in ${rem}.`);
+    }
+    if (!rec.biometricCredId) {
+      throw new Error('Fingerprint / Face Lock is not enabled for this number yet. Login with password once, then enable it inside Security Center.');
+    }
+
+    const challenge = new Uint8Array(32);
+    window.crypto.getRandomValues(challenge);
+    const assertion = await window.navigator.credentials.get({
+      publicKey: {
+        challenge,
+        allowCredentials: [
+          {
+            id: fromBase64Url(rec.biometricCredId),
+            type: 'public-key'
+          }
+        ],
+        userVerification: 'required',
+        timeout: 60000
+      }
+    });
+
+    if (!assertion) {
+      throw new Error('Biometric verification failed.');
+    }
+
+    const nowIso = new Date().toISOString();
+    rec.failedAttempts = 0;
+    rec.lockedUntil = 0;
+    rec.lastLoginAt = nowIso;
+    saveSecAccountsMap(accounts);
+
+    return {
+      ok: true,
+      mode: 'biometric-passkey',
+      name: rec.name,
+      phone: rec.phone,
+      hasBiometric: true,
+      blockedCount: Number(rec.blockedCount || 0),
+      lastLoginAt: nowIso
+    };
   }
 
   function hasAnyPasswordAccount() {
@@ -679,6 +997,15 @@
     registerWithPassword,
     loginWithPassword,
     hasAnyPasswordAccount,
+    evaluatePasswordStrength,
+    isBiometricSupported,
+    hasAnySecureAccount,
+    hasBiometricForPhone,
+    getAccountSecurityInfo,
+    registerSecureAccount,
+    loginSecureAccount,
+    registerBiometricForPhone,
+    loginWithBiometric,
     enterWithWhatsAppAccount,
     createDirectWhatsAppChallenge,
     sendWhatsAppOtp,

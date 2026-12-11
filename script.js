@@ -1,8 +1,9 @@
 (() => {
   'use strict';
 
-  const SESSION_KEY = 'kgp_session_v2';
+  const SESSION_KEY = 'kgp_session_v3';
   const DATA_KEY_PREFIX = 'kgp_customer_data_';
+  const AUTO_LOCK_MS = 15 * 60 * 1000;
 
   const html = document.documentElement;
   const themeSelect = document.getElementById('themeSelect');
@@ -15,13 +16,31 @@
 
   const loginGate = document.getElementById('loginGate');
   const siteShell = document.getElementById('siteShell');
-  const waLoginForm = document.getElementById('waLoginForm');
-  const waLoginNameInput = document.getElementById('waLoginName');
-  const waLoginPhoneInput = document.getElementById('waLoginPhone');
-  const waLoginPasswordInput = document.getElementById('waLoginPassword');
-  const waTogglePwBtn = document.getElementById('waTogglePwBtn');
-  const waEnterBtn = document.getElementById('waEnterBtn');
-  const waStatusLine = document.getElementById('waStatusLine');
+  const secRegisterForm = document.getElementById('secRegisterForm');
+  const secRegNameInput = document.getElementById('secRegName');
+  const secRegPhoneInput = document.getElementById('secRegPhone');
+  const secRegPasswordInput = document.getElementById('secRegPassword');
+  const secRegToggleBtn = document.getElementById('secRegToggleBtn');
+  const pwStrengthLabel = document.getElementById('pwStrengthLabel');
+  const pwMeterFill = document.getElementById('pwMeterFill');
+  const ruleLen = document.getElementById('ruleLen');
+  const ruleUpper = document.getElementById('ruleUpper');
+  const ruleNumber = document.getElementById('ruleNumber');
+  const ruleSymbol = document.getElementById('ruleSymbol');
+  const secBioSignupRow = document.getElementById('secBioSignupRow');
+  const secEnableBioOnSignup = document.getElementById('secEnableBioOnSignup');
+  const secRegStatus = document.getElementById('secRegStatus');
+  const secRegBtn = document.getElementById('secRegBtn');
+  const secLoginForm = document.getElementById('secLoginForm');
+  const secLoginPhoneInput = document.getElementById('secLoginPhone');
+  const secLoginPasswordInput = document.getElementById('secLoginPassword');
+  const secLoginToggleBtn = document.getElementById('secLoginToggleBtn');
+  const secLoginStatus = document.getElementById('secLoginStatus');
+  const secLoginBtn = document.getElementById('secLoginBtn');
+  const secBiometricLoginBtn = document.getElementById('secBiometricLoginBtn');
+  const secAccountSummary = document.getElementById('secAccountSummary');
+  const enableBiometricBtn = document.getElementById('enableBiometricBtn');
+  const lockNowBtn = document.getElementById('lockNowBtn');
 
   const accountAvatar = document.getElementById('accountAvatar');
   const accountEmailText = document.getElementById('accountEmailText');
@@ -276,12 +295,38 @@
   const submitContactBtn = document.getElementById('submitContactBtn');
 
   let currentSession = null;
+  let idleCheckTimer = null;
 
   function setHint(el, text, kind = '') {
     if (!el) return;
     el.textContent = text;
     el.className = kind ? `otp-hint ${kind}` : 'otp-hint';
   }
+
+  function touchSessionActivity() {
+    if (!currentSession) return;
+    currentSession.expiresAt = Date.now() + AUTO_LOCK_MS;
+    storageSet(SESSION_KEY, JSON.stringify(currentSession));
+  }
+
+  function stopIdleWatcher() {
+    clearInterval(idleCheckTimer);
+    idleCheckTimer = null;
+  }
+
+  function startIdleWatcher() {
+    stopIdleWatcher();
+    idleCheckTimer = setInterval(() => {
+      if (currentSession && currentSession.expiresAt && Date.now() > Number(currentSession.expiresAt)) {
+        lockWebsite('Session auto-locked after 15 minutes of inactivity for your security.');
+        showToast('Session auto-locked for security');
+      }
+    }, 20000);
+  }
+
+  ['click', 'keydown', 'touchstart', 'scroll'].forEach((evt) => {
+    window.addEventListener(evt, touchSessionActivity, { passive: true });
+  });
 
   function prefillContactInquiry(category, summaryText) {
     if (projectTypeSelect && category) {
@@ -623,7 +668,7 @@
     }
 
     if (otpModeBadge) {
-      otpModeBadge.textContent = '✓ WhatsApp Verified';
+      otpModeBadge.textContent = '✓ Security Verified';
       otpModeBadge.classList.add('verified');
     }
     if (submitContactBtn) {
@@ -631,67 +676,242 @@
       submitContactBtn.textContent = 'Send Verified Message';
     }
 
+    const secInfo = window.OtpVerifier?.getAccountSecurityInfo?.(normalizedSession.phone);
+    const bioActive = Boolean(secInfo?.hasBiometric || normalizedSession.hasBiometric);
+    if (secAccountSummary) {
+      const blocked = Number(secInfo?.blockedCount || 0);
+      secAccountSummary.textContent = `PBKDF2-210K Encrypted • 15m Auto-Lock • Fingerprint/Face: ${bioActive ? 'Active' : 'Not set'} • Lockouts triggered: ${blocked}`;
+    }
+    if (enableBiometricBtn) {
+      const bioSupported = Boolean(window.OtpVerifier?.isBiometricSupported?.());
+      enableBiometricBtn.hidden = !bioSupported || bioActive;
+    }
+
+    startIdleWatcher();
     renderWorkspace();
     triggerRevealObserver();
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
-  function lockWebsite() {
+  const secTabBtns = document.querySelectorAll('[data-sec-tab]');
+
+  function setSecurityTab(tab) {
+    secTabBtns.forEach((btn) => {
+      const active = btn.getAttribute('data-sec-tab') === tab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    if (secRegisterForm) secRegisterForm.hidden = tab !== 'register';
+    if (secLoginForm) secLoginForm.hidden = tab !== 'login';
+  }
+
+  secTabBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tab = btn.getAttribute('data-sec-tab');
+      if (tab) setSecurityTab(tab);
+    });
+  });
+
+  function wirePasswordToggle(btn, input) {
+    btn?.addEventListener('click', () => {
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.textContent = show ? 'Hide' : 'Show';
+    });
+  }
+
+  wirePasswordToggle(secRegToggleBtn, secRegPasswordInput);
+  wirePasswordToggle(secLoginToggleBtn, secLoginPasswordInput);
+
+  function updatePasswordStrengthUI() {
+    if (!secRegPasswordInput || !window.OtpVerifier?.evaluatePasswordStrength) return;
+    const res = window.OtpVerifier.evaluatePasswordStrength(secRegPasswordInput.value);
+    if (ruleLen) ruleLen.classList.toggle('pass', res.checks.length);
+    if (ruleUpper) ruleUpper.classList.toggle('pass', res.checks.upper && res.checks.lower);
+    if (ruleNumber) ruleNumber.classList.toggle('pass', res.checks.number);
+    if (ruleSymbol) ruleSymbol.classList.toggle('pass', res.checks.symbol);
+
+    if (pwStrengthLabel) {
+      pwStrengthLabel.textContent = res.label;
+      pwStrengthLabel.className = res.valid
+        ? 'pw-strength-label strong'
+        : (res.score >= 3 ? 'pw-strength-label' : 'pw-strength-label warn');
+    }
+    if (pwMeterFill) {
+      const pct = Math.min(100, Math.round((res.score / 5) * 100));
+      pwMeterFill.style.width = `${pct}%`;
+      pwMeterFill.style.backgroundColor = res.valid
+        ? 'var(--success)'
+        : (res.score >= 3 ? 'var(--accent)' : 'var(--danger)');
+    }
+  }
+
+  secRegPasswordInput?.addEventListener('input', updatePasswordStrengthUI);
+  updatePasswordStrengthUI();
+
+  function refreshBiometricAvailability() {
+    const supported = Boolean(window.OtpVerifier?.isBiometricSupported?.());
+    if (secBioSignupRow) secBioSignupRow.hidden = !supported;
+    if (secBiometricLoginBtn) secBiometricLoginBtn.hidden = !supported;
+  }
+  refreshBiometricAvailability();
+
+  function lockWebsite(customMsg = '') {
     currentSession = null;
+    stopIdleWatcher();
     storageRemove(SESSION_KEY);
     if (siteShell) siteShell.hidden = true;
     if (loginGate) loginGate.hidden = false;
-    if (waLoginPasswordInput) waLoginPasswordInput.value = '';
+    if (secRegPasswordInput) secRegPasswordInput.value = '';
+    if (secLoginPasswordInput) secLoginPasswordInput.value = '';
     if (senderNameInput) senderNameInput.value = '';
     if (senderEmailInput) senderEmailInput.value = '';
     if (senderPhoneInput) senderPhoneInput.value = '';
-    setHint(waStatusLine, '1-click free entry — your saved projects stay linked to your WhatsApp number.');
+    updatePasswordStrengthUI();
+    setHint(secRegStatus, 'Password uses 210,000-round PBKDF2 SHA-256 cryptographic protection.');
+    setHint(
+      secLoginStatus,
+      customMsg || '5 wrong password attempts trigger a 15-minute anti-hack security lock.',
+      customMsg ? 'err' : ''
+    );
+    const hasExisting = Boolean(window.OtpVerifier?.hasAnySecureAccount?.());
+    setSecurityTab(customMsg || hasExisting ? 'login' : 'register');
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
-  waTogglePwBtn?.addEventListener('click', () => {
-    if (!waLoginPasswordInput) return;
-    const show = waLoginPasswordInput.type === 'password';
-    waLoginPasswordInput.type = show ? 'text' : 'password';
-    waTogglePwBtn.textContent = show ? 'Hide' : 'Show';
-  });
-
-  // 1-Click Free Name + WhatsApp (+ Optional Password) Login Flow
-  waLoginForm?.addEventListener('submit', async (event) => {
+  // Create High-Security Account
+  secRegisterForm?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!window.OtpVerifier || !waLoginNameInput || !waLoginPhoneInput) return;
+    if (!window.OtpVerifier || !secRegNameInput || !secRegPhoneInput || !secRegPasswordInput) return;
 
-    const name = waLoginNameInput.value.trim();
-    const rawPhone = waLoginPhoneInput.value.trim();
-    const password = waLoginPasswordInput?.value || '';
+    const name = secRegNameInput.value.trim();
+    const rawPhone = secRegPhoneInput.value.trim();
+    const password = secRegPasswordInput.value;
 
-    if (waEnterBtn) {
-      waEnterBtn.disabled = true;
-      waEnterBtn.textContent = 'Entering...';
+    if (secRegBtn) {
+      secRegBtn.disabled = true;
+      secRegBtn.textContent = 'Securing account...';
     }
 
     try {
-      const result = await window.OtpVerifier.enterWithWhatsAppAccount(name, rawPhone, password);
-      showToast(`Welcome, ${result.name}!`);
+      const result = await window.OtpVerifier.registerSecureAccount(name, rawPhone, password);
+      let bioRegistered = false;
+      if (secEnableBioOnSignup?.checked && window.OtpVerifier.isBiometricSupported()) {
+        try {
+          await window.OtpVerifier.registerBiometricForPhone(result.phone);
+          bioRegistered = true;
+        } catch {
+          // Account still created even if user dismissed OS biometric prompt
+        }
+      }
+      showToast(bioRegistered ? 'Secure account + Fingerprint ready!' : 'Secure account created!');
       unlockWebsite({
         name: result.name,
         phone: result.phone,
-        loggedInAt: new Date().toISOString()
+        hasBiometric: bioRegistered,
+        expiresAt: Date.now() + AUTO_LOCK_MS,
+        loggedInAt: result.lastLoginAt
       });
     } catch (err) {
-      setHint(waStatusLine, err.message || 'Could not sign in.', 'err');
-      showToast(err.message || 'Please check details');
+      setHint(secRegStatus, err.message || 'Could not create secure account.', 'err');
+      showToast(err.message || 'Check security requirements');
     } finally {
-      if (waEnterBtn) {
-        waEnterBtn.disabled = false;
-        waEnterBtn.textContent = 'Enter Website →';
+      if (secRegBtn) {
+        secRegBtn.disabled = false;
+        secRegBtn.textContent = 'Create Secure Account →';
       }
     }
   });
 
+  // Secure Password Login (with 5-attempt 15-min Lockout)
+  secLoginForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!window.OtpVerifier || !secLoginPhoneInput || !secLoginPasswordInput) return;
+
+    const rawPhone = secLoginPhoneInput.value.trim();
+    const password = secLoginPasswordInput.value;
+
+    if (secLoginBtn) {
+      secLoginBtn.disabled = true;
+      secLoginBtn.textContent = 'Verifying...';
+    }
+
+    try {
+      const result = await window.OtpVerifier.loginSecureAccount(rawPhone, password);
+      showToast(`Welcome back, ${result.name}!`);
+      unlockWebsite({
+        name: result.name,
+        phone: result.phone,
+        hasBiometric: result.hasBiometric,
+        expiresAt: Date.now() + AUTO_LOCK_MS,
+        loggedInAt: result.lastLoginAt
+      });
+    } catch (err) {
+      setHint(secLoginStatus, err.message || 'Login failed.', 'err');
+      showToast(err.message || 'Authentication failed');
+    } finally {
+      if (secLoginBtn) {
+        secLoginBtn.disabled = false;
+        secLoginBtn.textContent = 'Unlock Securely →';
+      }
+    }
+  });
+
+  // Biometric Passkey Unlock
+  secBiometricLoginBtn?.addEventListener('click', async () => {
+    if (!window.OtpVerifier || !secLoginPhoneInput) return;
+    const rawPhone = secLoginPhoneInput.value.trim();
+
+    secBiometricLoginBtn.disabled = true;
+    try {
+      const result = await window.OtpVerifier.loginWithBiometric(rawPhone);
+      showToast(`Unlocked via Biometric, ${result.name}!`);
+      unlockWebsite({
+        name: result.name,
+        phone: result.phone,
+        hasBiometric: true,
+        expiresAt: Date.now() + AUTO_LOCK_MS,
+        loggedInAt: result.lastLoginAt
+      });
+    } catch (err) {
+      setHint(secLoginStatus, err.message || 'Biometric unlock failed.', 'err');
+      showToast(err.message || 'Biometric unlock failed');
+    } finally {
+      secBiometricLoginBtn.disabled = false;
+    }
+  });
+
+  // Enable Biometric inside Security Center
+  enableBiometricBtn?.addEventListener('click', async () => {
+    if (!currentSession?.phone || !window.OtpVerifier?.registerBiometricForPhone) return;
+    enableBiometricBtn.disabled = true;
+    try {
+      await window.OtpVerifier.registerBiometricForPhone(currentSession.phone);
+      currentSession.hasBiometric = true;
+      storageSet(SESSION_KEY, JSON.stringify(currentSession));
+      enableBiometricBtn.hidden = true;
+      if (secAccountSummary) {
+        const secInfo = window.OtpVerifier.getAccountSecurityInfo(currentSession.phone);
+        const blocked = Number(secInfo?.blockedCount || 0);
+        secAccountSummary.textContent = `PBKDF2-210K Encrypted • 15m Auto-Lock • Fingerprint/Face: Active • Lockouts triggered: ${blocked}`;
+      }
+      showToast('Fingerprint / Face Lock enabled!');
+    } catch (err) {
+      showToast(err.message || 'Could not enable Biometric Lock');
+    } finally {
+      enableBiometricBtn.disabled = false;
+    }
+  });
+
   logoutBtn?.addEventListener('click', () => {
-    lockWebsite();
-    showToast('Logged out successfully');
+    lockWebsite('Portal locked cleanly.');
+    showToast('Portal locked & logged out');
+  });
+
+  lockNowBtn?.addEventListener('click', () => {
+    lockWebsite('Portal locked cleanly.');
+    showToast('Portal locked & logged out');
   });
 
   contactForm?.addEventListener('submit', (event) => {
@@ -780,12 +1000,14 @@
     }
   }
 
-  // Boot: restore existing verified WhatsApp session or show Login Gate
+  // Boot: restore existing active session (within 15-min auto-lock window) or show Login Gate
   try {
     const rawSession = storageGet(SESSION_KEY);
     if (rawSession) {
       const parsed = JSON.parse(rawSession);
-      if (parsed && parsed.phone && parsed.name) {
+      const notExpired = !parsed.expiresAt || Date.now() < Number(parsed.expiresAt);
+      if (parsed && parsed.phone && parsed.name && notExpired) {
+        parsed.expiresAt = Date.now() + AUTO_LOCK_MS;
         unlockWebsite(parsed);
         return;
       }

@@ -12,7 +12,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="style.css?v=20261211-10" />
+  <link rel="stylesheet" href="style.css?v=20261211-11" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -42,42 +42,93 @@
         <div class="login-brand-row">
           <img src="logo.jpg" alt=".kg logo" class="avatar-logo" />
           <div>
-            <span class="eyebrow">Customer Portal</span>
+            <span class="eyebrow">🛡 High-Security Portal</span>
             <h1>Welcome to Krushna's Portfolio</h1>
           </div>
         </div>
 
         <p class="login-subtitle">
-          Enter your <strong>Name &amp; WhatsApp Number</strong> (1-click, 100% free) to unlock the full website, bookmark projects, save your ideas, and use the Cost Estimator.
+          Protected with <strong>210K PBKDF2 Encryption</strong>, <strong>Fingerprint / Face Lock</strong>, <strong>5-Attempt Lockout</strong>, and <strong>15m Auto-Lock</strong>.
         </p>
 
-        <form id="waLoginForm" novalidate>
+        <div class="login-tabs" role="tablist" aria-label="Security login mode">
+          <button type="button" class="login-tab active" data-sec-tab="register" role="tab" aria-selected="true">Create Secure Account</button>
+          <button type="button" class="login-tab" data-sec-tab="login" role="tab" aria-selected="false">Secure Login</button>
+        </div>
+
+        <!-- Create High-Security Account -->
+        <form id="secRegisterForm" novalidate>
           <div class="form-row">
-            <label for="waLoginName">Your Full Name</label>
-            <input type="text" id="waLoginName" placeholder="Enter your name" required />
+            <label for="secRegName">Your Full Name</label>
+            <input type="text" id="secRegName" placeholder="Enter your full name" required />
           </div>
 
           <div class="form-row">
-            <label for="waLoginPhone">Your WhatsApp Number</label>
-            <input type="tel" id="waLoginPhone" inputmode="tel" placeholder="10-digit WhatsApp number" required />
+            <label for="secRegPhone">WhatsApp / Mobile Number</label>
+            <input type="tel" id="secRegPhone" inputmode="tel" placeholder="10-digit mobile number" required />
           </div>
 
           <div class="form-row">
-            <label for="waLoginPassword">Personal Password <span class="muted-opt">(Optional)</span></label>
-            <div class="otp-input-group">
-              <input type="password" id="waLoginPassword" autocomplete="current-password" placeholder="Optional — protect your saved list" />
-              <button type="button" class="btn btn-secondary btn-sm" id="waTogglePwBtn">Show</button>
+            <div class="pw-label-row">
+              <label for="secRegPassword">Create Strong Password</label>
+              <span class="pw-strength-label" id="pwStrengthLabel">Too Weak</span>
             </div>
-            <p class="otp-hint" id="waStatusLine">1-click free entry — your saved projects stay linked to your WhatsApp number.</p>
+            <div class="otp-input-group">
+              <input type="password" id="secRegPassword" autocomplete="new-password" placeholder="8+ chars (Aa1@)" required />
+              <button type="button" class="btn btn-secondary btn-sm" id="secRegToggleBtn">Show</button>
+            </div>
+            <div class="pw-meter-track" aria-hidden="true">
+              <div class="pw-meter-fill" id="pwMeterFill"></div>
+            </div>
+            <div class="pw-rules" aria-live="polite">
+              <span class="pw-rule" id="ruleLen">8+ chars</span>
+              <span class="pw-rule" id="ruleUpper">A-Z &amp; a-z</span>
+              <span class="pw-rule" id="ruleNumber">0-9</span>
+              <span class="pw-rule" id="ruleSymbol">@#$!</span>
+            </div>
           </div>
 
-          <button type="submit" class="btn btn-primary btn-full" id="waEnterBtn">Enter Website →</button>
+          <div class="form-row bio-check-row" id="secBioSignupRow" hidden>
+            <label class="check-pill bio-check-pill">
+              <input type="checkbox" id="secEnableBioOnSignup" checked />
+              <span>Enable Fingerprint / Face Lock on this phone</span>
+            </label>
+          </div>
+
+          <p class="otp-hint" id="secRegStatus">Password uses 210,000-round PBKDF2 SHA-256 cryptographic protection.</p>
+
+          <button type="submit" class="btn btn-primary btn-full" id="secRegBtn">Create Secure Account →</button>
+        </form>
+
+        <!-- Secure Login -->
+        <form id="secLoginForm" hidden novalidate>
+          <div class="form-row">
+            <label for="secLoginPhone">Registered Mobile Number</label>
+            <input type="tel" id="secLoginPhone" inputmode="tel" placeholder="10-digit mobile number" required />
+          </div>
+
+          <div class="form-row">
+            <label for="secLoginPassword">Your Strong Password</label>
+            <div class="otp-input-group">
+              <input type="password" id="secLoginPassword" autocomplete="current-password" placeholder="Enter your password" required />
+              <button type="button" class="btn btn-secondary btn-sm" id="secLoginToggleBtn">Show</button>
+            </div>
+            <p class="otp-hint" id="secLoginStatus">5 wrong password attempts trigger a 15-minute anti-hack security lock.</p>
+          </div>
+
+          <div class="sec-login-actions">
+            <button type="submit" class="btn btn-primary btn-full" id="secLoginBtn">Unlock Securely →</button>
+            <button type="button" class="btn btn-secondary btn-full biometric-btn" id="secBiometricLoginBtn" hidden>
+              🔓 Unlock with Fingerprint / Face Lock
+            </button>
+          </div>
         </form>
 
         <div class="login-perks">
-          <span>✓ 5 Themes</span>
-          <span>✓ Saved Projects</span>
-          <span>✓ Cost Estimator</span>
+          <span>✓ 210K PBKDF2</span>
+          <span>✓ Biometric Lock</span>
+          <span>✓ 5-Try Lockout</span>
+          <span>✓ 15m Auto-Lock</span>
         </div>
 
         <div class="login-direct-contact">
@@ -115,7 +166,7 @@
           <span class="account-email" id="accountEmailText">user@gmail.com</span>
         </div>
 
-        <button type="button" class="btn btn-secondary btn-sm" id="logoutBtn" title="Logout and switch Gmail">Logout</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="logoutBtn" title="Lock and logout immediately">Lock &amp; Logout</button>
 
         <select class="theme-select" id="themeSelect" aria-label="Choose website theme">
           <option value="white-chocolate">White Chocolate</option>
@@ -606,7 +657,18 @@
         <div class="section-head reveal">
           <span class="eyebrow">Customer Workspace</span>
           <h2>My Saved Projects &amp; Ideas</h2>
-          <p id="workspaceOwnerLine">Your saved projects and custom requirements are tied to your WhatsApp account.</p>
+          <p id="workspaceOwnerLine">Your saved projects and custom requirements are tied to your secured account.</p>
+        </div>
+
+        <div class="security-strip glass-card reveal">
+          <div class="security-strip-info">
+            <span class="security-chip">🛡 Security Center Active</span>
+            <p id="secAccountSummary">PBKDF2-210K Encrypted • 5-Attempt Anti-Hack Lock • 15m Auto-Lock</p>
+          </div>
+          <div class="security-strip-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="enableBiometricBtn" hidden>Enable Fingerprint / Face Lock</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="lockNowBtn">Lock Now</button>
+          </div>
         </div>
 
         <div class="workspace-grid">
@@ -811,7 +873,7 @@
           <form class="contact-form glass-card reveal" id="contactForm" novalidate>
             <div class="form-head">
               <h3>Send a Message</h3>
-              <span class="otp-badge verified" id="otpModeBadge">✓ WhatsApp Verified</span>
+              <span class="otp-badge verified" id="otpModeBadge">✓ Security Verified</span>
             </div>
 
             <div class="form-row">
@@ -910,8 +972,8 @@
   <!-- Toast notification -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="firebase-config.js?v=20261211-10"></script>
-  <script src="otp-auth.js?v=20261211-10"></script>
-  <script src="script.js?v=20261211-10"></script>
+  <script src="firebase-config.js?v=20261211-11"></script>
+  <script src="otp-auth.js?v=20261211-11"></script>
+  <script src="script.js?v=20261211-11"></script>
 </body>
 </html>
