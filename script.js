@@ -23,6 +23,7 @@
   const loginOtpInput = document.getElementById('loginOtpInput');
   const loginVerifyBtn = document.getElementById('loginVerifyBtn');
   const loginStatusLine = document.getElementById('loginStatusLine');
+  const smsStatusLine = document.getElementById('smsStatusLine');
 
   const accountAvatar = document.getElementById('accountAvatar');
   const accountEmailText = document.getElementById('accountEmailText');
@@ -289,6 +290,7 @@
   let authState = {
     verified: false,
     email: null,
+    phone: null,
     mode: null,
     firebaseIdToken: null,
     verificationToken: null
@@ -642,13 +644,14 @@
     authState = {
       verified: true,
       email,
+      phone: currentSession?.phone || null,
       mode,
       firebaseIdToken: tokens.firebaseIdToken || null,
       verificationToken: tokens.verificationToken || null
     };
     if (otpVerifyRow) otpVerifyRow.hidden = true;
     if (otpModeBadge) {
-      otpModeBadge.textContent = '✓ Gmail Verified';
+      otpModeBadge.textContent = currentSession?.phoneVerified ? '✓ Gmail + SMS Verified' : '✓ Gmail Verified';
       otpModeBadge.classList.add('verified');
     }
     if (submitContactBtn) {
@@ -656,6 +659,27 @@
       submitContactBtn.textContent = 'Send Verified Message';
     }
     setHint(otpStatusLine, `Verified: ${email}`, 'ok');
+  }
+
+  function applySmsVerifiedContactState(phone) {
+    authState = {
+      verified: true,
+      email: null,
+      phone,
+      mode: 'phone-email-sms',
+      firebaseIdToken: null,
+      verificationToken: null
+    };
+    if (otpVerifyRow) otpVerifyRow.hidden = true;
+    if (otpModeBadge) {
+      otpModeBadge.textContent = '✓ SMS OTP Verified';
+      otpModeBadge.classList.add('verified');
+    }
+    if (submitContactBtn) {
+      submitContactBtn.disabled = false;
+      submitContactBtn.textContent = 'Send Verified Message';
+    }
+    setHint(otpStatusLine, `Mobile verified (${phone}). Gmail OTP is optional below.`, 'ok');
   }
 
   function unlockWebsite(session) {
@@ -681,10 +705,13 @@
     if (normalizedSession.email) {
       if (senderEmailInput) senderEmailInput.value = normalizedSession.email;
       applyVerifiedContactState(normalizedSession.email, 'login-verified');
+    } else if (normalizedSession.phone && normalizedSession.phoneVerified) {
+      applySmsVerifiedContactState(normalizedSession.phone);
     } else {
       authState = {
         verified: false,
         email: null,
+        phone: normalizedSession.phone || null,
         mode: null,
         firebaseIdToken: null,
         verificationToken: null
@@ -697,7 +724,7 @@
         submitContactBtn.disabled = true;
         submitContactBtn.textContent = 'Verify Gmail to Send';
       }
-      setHint(otpStatusLine, 'Logged in via WhatsApp. Verify your Gmail here to send an email message.');
+      setHint(otpStatusLine, 'Verify your Gmail or mobile OTP to send an inquiry.');
     }
 
     renderWorkspace();
@@ -712,9 +739,54 @@
     if (loginGate) loginGate.hidden = false;
     if (loginOtpRow) loginOtpRow.hidden = true;
     if (loginOtpInput) loginOtpInput.value = '';
+    if (senderNameInput) senderNameInput.value = '';
+    if (senderEmailInput) senderEmailInput.value = '';
+    if (senderPhoneInput) senderPhoneInput.value = '';
     setHint(loginStatusLine, 'We will send a 6-digit verification code to your Gmail.');
+    setHint(smsStatusLine, 'Verify your mobile number via free SMS OTP.');
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
+
+  // Phone.Email Free SMS OTP Callback
+  window.phoneEmailListener = async function phoneEmailListener(userObj) {
+    try {
+      setHint(smsStatusLine, 'Verifying SMS OTP...');
+      let countryCode = String(userObj?.user_country_code || '').trim();
+      let phoneNumber = String(userObj?.user_phone_number || '').trim();
+      const userJsonUrl = typeof userObj?.user_json_url === 'string' ? userObj.user_json_url.trim() : '';
+
+      if (!phoneNumber && userJsonUrl) {
+        const res = await fetch(userJsonUrl);
+        if (!res.ok) throw new Error('Could not read verified phone details.');
+        const data = await res.json();
+        countryCode = String(data.user_country_code || countryCode).trim();
+        phoneNumber = String(data.user_phone_number || '').trim();
+      }
+
+      if (!phoneNumber) {
+        throw new Error('Phone number missing from SMS verification response.');
+      }
+
+      const fullPhone = countryCode && !phoneNumber.startsWith(countryCode)
+        ? `${countryCode}${phoneNumber}`
+        : phoneNumber;
+
+      setHint(smsStatusLine, `Verified: ${fullPhone}`, 'ok');
+      showToast(`Mobile verified: ${fullPhone}`);
+
+      const typedName = loginNameInput?.value.trim() || '';
+      unlockWebsite({
+        name: typedName || `Customer (${fullPhone})`,
+        phone: fullPhone,
+        phoneVerified: true,
+        phoneJsonUrl: userJsonUrl || null,
+        loggedInAt: new Date().toISOString()
+      });
+    } catch (err) {
+      setHint(smsStatusLine, err.message || 'SMS OTP verification failed.', 'err');
+      showToast(err.message || 'SMS OTP failed');
+    }
+  };
 
   // Login Gate OTP Flow
   loginSendOtpBtn?.addEventListener('click', async () => {
@@ -793,14 +865,20 @@
 
   // Contact Form OTP re-verification (if customer changes email inside contact form)
   senderEmailInput?.addEventListener('input', () => {
-    const typed = window.OtpVerifier?.normalizeEmail(senderEmailInput.value.trim());
-    if (currentSession && typed === currentSession.email) {
+    const raw = senderEmailInput.value.trim();
+    const typed = window.OtpVerifier?.normalizeEmail(raw);
+    if (currentSession?.email && typed === currentSession.email) {
       applyVerifiedContactState(currentSession.email, 'login-verified');
+      return;
+    }
+    if (!raw && currentSession?.phone && currentSession?.phoneVerified) {
+      applySmsVerifiedContactState(currentSession.phone);
       return;
     }
     authState = {
       verified: false,
       email: null,
+      phone: currentSession?.phone || null,
       mode: null,
       firebaseIdToken: null,
       verificationToken: null
@@ -813,7 +891,7 @@
       submitContactBtn.disabled = true;
       submitContactBtn.textContent = 'Verify Gmail to Send';
     }
-    setHint(otpStatusLine, 'Gmail changed — click Send OTP to verify this address.');
+    setHint(otpStatusLine, 'Gmail entered — click Send OTP to verify this address.');
   });
 
   sendOtpBtn?.addEventListener('click', async () => {
@@ -874,9 +952,10 @@
     formFeedback.replaceChildren();
     formFeedback.className = 'form-feedback';
 
-    if (!authState.verified || !authState.email) {
+    const verifiedHandle = authState.email || authState.phone;
+    if (!authState.verified || !verifiedHandle) {
       formFeedback.classList.add('err');
-      formFeedback.textContent = 'Please verify your Gmail with OTP first.';
+      formFeedback.textContent = 'Please verify your Gmail or Mobile OTP first.';
       return;
     }
 
@@ -893,7 +972,7 @@
 
     let serverSaved = null;
     const serverBaseUrl = window.OtpVerifier?.getServerBaseUrl();
-    if (serverBaseUrl && (authState.verificationToken || authState.firebaseIdToken)) {
+    if (serverBaseUrl && authState.email && (authState.verificationToken || authState.firebaseIdToken)) {
       try {
         serverSaved = await window.OtpVerifier.submitContactToServer({
           name,
@@ -915,9 +994,13 @@
       }
     }
 
-    const subject = encodeURIComponent(`[Portfolio - Gmail Verified] ${type} — ${name}`);
+    const verifyTag = authState.email && authState.phone
+      ? 'Gmail + SMS Verified'
+      : (authState.email ? 'Gmail Verified' : 'SMS OTP Verified');
+    const contactPhone = phone || authState.phone || 'Not provided';
+    const subject = encodeURIComponent(`[Portfolio - ${verifyTag}] ${type} — ${name}`);
     const body = encodeURIComponent(
-      `Hi Krushna,\n\nName: ${name}\nVerified Gmail: ${authState.email}\nPhone: ${phone || 'Not provided'}\nProject Type: ${type}\n\nDetails:\n${message}`
+      `Hi Krushna,\n\nName: ${name}\nVerified Gmail: ${authState.email || 'Not provided'}\nPhone: ${contactPhone}\nVerified Via: ${verifyTag}\nProject Type: ${type}\n\nDetails:\n${message}`
     );
     const mailtoHref = `mailto:krushnagujar55@gmail.com?subject=${subject}&body=${body}`;
 
@@ -925,7 +1008,7 @@
     const summary = document.createElement('p');
     summary.textContent = serverSaved?.id
       ? `Thanks, ${name}! Verified inquiry saved (#${serverSaved.id.slice(0, 8)})${serverSaved.ownerNotified ? ' and emailed to Krushna' : ''}.`
-      : `Thanks, ${name}! Gmail (${authState.email}) verified — tap below to send directly to krushnagujar55@gmail.com or WhatsApp.`;
+      : `Thanks, ${name}! (${verifiedHandle}) verified — tap below to send directly to krushnagujar55@gmail.com or WhatsApp.`;
 
     const box = document.createElement('div');
     box.className = 'mailto-box';
@@ -935,7 +1018,7 @@
     emailLink.className = 'btn btn-primary btn-sm';
     emailLink.textContent = 'Open Email App';
 
-    const waText = encodeURIComponent(`Hi Krushna, I'm ${name} (${authState.email}). Project: ${type}. ${message}`);
+    const waText = encodeURIComponent(`Hi Krushna, I'm ${name} (${verifiedHandle}). Project: ${type}. ${message}`);
     const waLink = document.createElement('a');
     waLink.href = `https://wa.me/919673911067?text=${waText}`;
     waLink.className = 'btn btn-secondary btn-sm';
