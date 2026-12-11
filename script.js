@@ -694,25 +694,37 @@
     }
 
     clearInterval(waCooldownId);
-    waSendOtpBtn.disabled = true;
-    waSendOtpBtn.textContent = 'Generating...';
-    setHint(waStatusLine, 'Preparing your WhatsApp verification code...');
 
-    try {
-      const result = await window.OtpVerifier.sendWhatsAppOtp(rawPhone, name);
+    const handleDirectResult = (result) => {
       waOtpMode = result.mode;
       if (waOtpRow) waOtpRow.hidden = false;
       if (result.directWaUrl && waDirectBox && waOpenChatLink) {
         waDirectBox.hidden = false;
         waOpenChatLink.href = result.directWaUrl;
         if (waCodeBadge && result.code) waCodeBadge.textContent = result.code;
+        // Launch WhatsApp directly inside the click gesture so mobile browsers allow it
+        window.open(result.directWaUrl, '_blank', 'noopener,noreferrer');
       } else if (waDirectBox) {
         waDirectBox.hidden = true;
       }
       waOtpInput?.focus();
       setHint(waStatusLine, result.message || `WhatsApp code ready for ${result.phone}.`, 'ok');
-      showToast('WhatsApp OTP ready!');
+      showToast('Opening WhatsApp with your OTP...');
       startCooldown(waSendOtpBtn, (id) => { waCooldownId = id; }, 'New Code', 30);
+    };
+
+    try {
+      if (!window.OtpVerifier.getServerBaseUrl()) {
+        const result = window.OtpVerifier.createDirectWhatsAppChallenge(rawPhone, name);
+        handleDirectResult(result);
+        return;
+      }
+
+      waSendOtpBtn.disabled = true;
+      waSendOtpBtn.textContent = 'Sending...';
+      setHint(waStatusLine, 'Sending WhatsApp OTP...');
+      const result = await window.OtpVerifier.sendWhatsAppOtp(rawPhone, name);
+      handleDirectResult(result);
     } catch (err) {
       waSendOtpBtn.disabled = false;
       waSendOtpBtn.textContent = 'Get WhatsApp OTP';

@@ -461,6 +461,52 @@
     return Object.keys(loadAccountsMap()).length > 0;
   }
 
+  function createDirectWhatsAppChallenge(rawPhone, customerName) {
+    const phone = normalizePhone(rawPhone);
+    if (!phone) {
+      throw new Error('Enter a valid 10-digit WhatsApp number or E.164 format (+91...).');
+    }
+
+    const existing = waOtpStore.get(phone);
+    if (existing && Date.now() - existing.lastSentAt < RESEND_COOLDOWN_MS) {
+      const waitSec = Math.ceil((RESEND_COOLDOWN_MS - (Date.now() - existing.lastSentAt)) / 1000);
+      throw new Error(`Please wait ${waitSec}s before requesting another WhatsApp OTP.`);
+    }
+
+    const code = generateSixDigitOtp();
+    const salt = generateSalt();
+    const record = {
+      salt,
+      hash: null,
+      pendingCode: code,
+      expiresAt: Date.now() + OTP_TTL_MS,
+      lastSentAt: Date.now(),
+      attempts: 0
+    };
+    waOtpStore.set(phone, record);
+
+    sha256Hex(`${salt}:${phone}:${code}`)
+      .then((hash) => {
+        if (waOtpStore.get(phone) === record) {
+          record.hash = hash;
+          delete record.pendingCode;
+        }
+      })
+      .catch(() => {});
+
+    const waMsg = encodeURIComponent(
+      `Hi Krushna, I am ${customerName || 'a visitor'} (${phone}). My portal verification OTP code is: ${code}`
+    );
+    return {
+      ok: true,
+      mode: 'wa-direct',
+      phone,
+      code,
+      directWaUrl: `https://wa.me/919673911067?text=${waMsg}`,
+      message: `Opening WhatsApp (9673911067) with code ${code}. Send the message there, then enter ${code} below.`
+    };
+  }
+
   async function sendWhatsAppOtp(rawPhone, customerName) {
     const phone = normalizePhone(rawPhone);
     if (!phone) {
@@ -490,34 +536,7 @@
       }
     }
 
-    const existing = waOtpStore.get(phone);
-    if (existing && Date.now() - existing.lastSentAt < RESEND_COOLDOWN_MS) {
-      const waitSec = Math.ceil((RESEND_COOLDOWN_MS - (Date.now() - existing.lastSentAt)) / 1000);
-      throw new Error(`Please wait ${waitSec}s before requesting another WhatsApp OTP.`);
-    }
-
-    const code = generateSixDigitOtp();
-    const salt = generateSalt();
-    const hash = await sha256Hex(`${salt}:${phone}:${code}`);
-    waOtpStore.set(phone, {
-      salt,
-      hash,
-      expiresAt: Date.now() + OTP_TTL_MS,
-      lastSentAt: Date.now(),
-      attempts: 0
-    });
-
-    const waMsg = encodeURIComponent(
-      `Hi Krushna, I am ${customerName || 'a visitor'} (${phone}). My portal verification code is: ${code}`
-    );
-    return {
-      ok: true,
-      mode: 'wa-direct',
-      phone,
-      code,
-      directWaUrl: `https://wa.me/919673911067?text=${waMsg}`,
-      message: `Code ${code} ready. Tap "Send Code on WhatsApp" below, then enter ${code} to unlock.`
-    };
+    return createDirectWhatsAppChallenge(phone, customerName);
   }
 
   async function verifyWhatsAppOtp(rawPhone, code, activeMode) {
@@ -555,8 +574,13 @@
       throw new Error('Too many wrong attempts. Please request a new code.');
     }
 
-    const candidateHash = await sha256Hex(`${record.salt}:${phone}:${cleanCode}`);
-    if (candidateHash !== record.hash) {
+    if (record.hash) {
+      const candidateHash = await sha256Hex(`${record.salt}:${phone}:${cleanCode}`);
+      if (candidateHash !== record.hash) {
+        record.attempts += 1;
+        throw new Error('Incorrect WhatsApp OTP code.');
+      }
+    } else if (cleanCode !== record.pendingCode) {
       record.attempts += 1;
       throw new Error('Incorrect WhatsApp OTP code.');
     }
@@ -594,6 +618,7 @@
     registerWithPassword,
     loginWithPassword,
     hasAnyPasswordAccount,
+    createDirectWhatsAppChallenge,
     sendWhatsAppOtp,
     verifyWhatsAppOtp,
     submitContactToServer
