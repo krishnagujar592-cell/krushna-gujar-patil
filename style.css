@@ -1372,44 +1372,43 @@ textarea {
 }
 
 .login-subtitle {
-  margin: 0 0 1.05rem;
+  margin: 0 0 1.2rem;
   color: var(--text-muted);
   font-size: 0.94rem;
 }
 
-.login-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  margin-bottom: 1.05rem;
-  padding: 0.3rem;
-  border-radius: 999px;
-  background: var(--bg-alt);
+.wa-direct-box {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.85rem;
+  margin-bottom: 0.85rem;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
+  background: var(--bg-alt);
 }
 
-.login-tab {
-  flex: 1 1 0;
-  min-width: fit-content;
-  border: 0;
-  background: transparent;
+.wa-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.88rem;
   color: var(--text-muted);
-  padding: 0.5rem 0.75rem;
-  border-radius: 999px;
-  font-size: 0.84rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-.login-tab.active {
-  background: var(--accent);
-  color: var(--btn-text);
+.wa-code-badge {
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  letter-spacing: 0.14em;
+  padding: 0.25rem 0.65rem;
+  border-radius: 8px;
+  background: var(--surface-solid);
+  color: var(--accent);
+  border: 1px solid var(--border);
 }
 
 .btn-full {
   width: 100%;
-  margin-top: 0.35rem;
 }
 
 .login-perks {

@@ -514,8 +514,9 @@
       ok: true,
       mode: 'wa-direct',
       phone,
+      code,
       directWaUrl: `https://wa.me/919673911067?text=${waMsg}`,
-      message: `Your 6-digit code is ${code}. Tap "Open WhatsApp" to confirm with Krushna, then enter ${code} below to login.`
+      message: `Code ${code} ready. Tap "Send Code on WhatsApp" below, then enter ${code} to unlock.`
     };
   }
 

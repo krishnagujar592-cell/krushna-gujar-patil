@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const SESSION_KEY = 'kgp_session_v1';
+  const SESSION_KEY = 'kgp_session_v2';
   const DATA_KEY_PREFIX = 'kgp_customer_data_';
 
   const html = document.documentElement;
@@ -15,25 +15,17 @@
 
   const loginGate = document.getElementById('loginGate');
   const siteShell = document.getElementById('siteShell');
-  const registerForm = document.getElementById('registerForm');
-  const regNameInput = document.getElementById('regName');
-  const regEmailInput = document.getElementById('regEmail');
-  const regPasswordInput = document.getElementById('regPassword');
-  const regStatusLine = document.getElementById('regStatusLine');
-  const regSubmitBtn = document.getElementById('regSubmitBtn');
-  const pwLoginForm = document.getElementById('pwLoginForm');
-  const pwEmailInput = document.getElementById('pwEmail');
-  const pwPasswordInput = document.getElementById('pwPassword');
-  const pwStatusLine = document.getElementById('pwStatusLine');
-  const pwSubmitBtn = document.getElementById('pwSubmitBtn');
-  const loginForm = document.getElementById('loginForm');
-  const loginNameInput = document.getElementById('loginName');
-  const loginEmailInput = document.getElementById('loginEmail');
-  const loginSendOtpBtn = document.getElementById('loginSendOtpBtn');
-  const loginOtpRow = document.getElementById('loginOtpRow');
-  const loginOtpInput = document.getElementById('loginOtpInput');
-  const loginVerifyBtn = document.getElementById('loginVerifyBtn');
-  const loginStatusLine = document.getElementById('loginStatusLine');
+  const waLoginForm = document.getElementById('waLoginForm');
+  const waLoginNameInput = document.getElementById('waLoginName');
+  const waLoginPhoneInput = document.getElementById('waLoginPhone');
+  const waSendOtpBtn = document.getElementById('waSendOtpBtn');
+  const waOtpRow = document.getElementById('waOtpRow');
+  const waDirectBox = document.getElementById('waDirectBox');
+  const waCodeBadge = document.getElementById('waCodeBadge');
+  const waOpenChatLink = document.getElementById('waOpenChatLink');
+  const waOtpInput = document.getElementById('waOtpInput');
+  const waVerifyBtn = document.getElementById('waVerifyBtn');
+  const waStatusLine = document.getElementById('waStatusLine');
 
   const accountAvatar = document.getElementById('accountAvatar');
   const accountEmailText = document.getElementById('accountEmailText');
@@ -284,26 +276,12 @@
   const senderPhoneInput = document.getElementById('senderPhone');
   const projectTypeSelect = document.getElementById('projectType');
   const messageBodyInput = document.getElementById('messageBody');
-  const sendOtpBtn = document.getElementById('sendOtpBtn');
-  const otpVerifyRow = document.getElementById('otpVerifyRow');
-  const otpInput = document.getElementById('otpInput');
-  const verifyOtpBtn = document.getElementById('verifyOtpBtn');
-  const otpStatusLine = document.getElementById('otpStatusLine');
   const otpModeBadge = document.getElementById('otpModeBadge');
   const submitContactBtn = document.getElementById('submitContactBtn');
 
   let currentSession = null;
-  let loginOtpMode = null;
-  let loginCooldownId = null;
-  let contactCooldownId = null;
-
-  let authState = {
-    verified: false,
-    email: null,
-    mode: null,
-    firebaseIdToken: null,
-    verificationToken: null
-  };
+  let waOtpMode = null;
+  let waCooldownId = null;
 
   function setHint(el, text, kind = '') {
     if (!el) return;
@@ -648,31 +626,10 @@
     );
   });
 
-  // Sync Contact Form with logged-in customer
-  function applyVerifiedContactState(email, mode, tokens = {}) {
-    authState = {
-      verified: true,
-      email,
-      mode,
-      firebaseIdToken: tokens.firebaseIdToken || null,
-      verificationToken: tokens.verificationToken || null
-    };
-    if (otpVerifyRow) otpVerifyRow.hidden = true;
-    if (otpModeBadge) {
-      otpModeBadge.textContent = mode === 'password' ? '✓ Account Verified' : '✓ Gmail Verified';
-      otpModeBadge.classList.add('verified');
-    }
-    if (submitContactBtn) {
-      submitContactBtn.disabled = false;
-      submitContactBtn.textContent = 'Send Verified Message';
-    }
-    setHint(otpStatusLine, `Verified: ${email}`, 'ok');
-  }
-
   function unlockWebsite(session) {
     const normalizedSession = {
       ...session,
-      accountKey: session.accountKey || session.email || session.phone
+      accountKey: session.accountKey || session.phone
     };
     currentSession = normalizedSession;
     storageSet(SESSION_KEY, JSON.stringify(normalizedSession));
@@ -680,7 +637,7 @@
     if (loginGate) loginGate.hidden = true;
     if (siteShell) siteShell.hidden = false;
 
-    const displayHandle = normalizedSession.email || normalizedSession.phone || normalizedSession.name;
+    const displayHandle = normalizedSession.phone || normalizedSession.name;
     if (accountAvatar) accountAvatar.textContent = (normalizedSession.name || displayHandle || 'U')[0].toUpperCase();
     if (accountEmailText) accountEmailText.textContent = displayHandle;
 
@@ -689,26 +646,13 @@
       senderPhoneInput.value = normalizedSession.phone;
     }
 
-    if (normalizedSession.email) {
-      if (senderEmailInput) senderEmailInput.value = normalizedSession.email;
-      applyVerifiedContactState(normalizedSession.email, normalizedSession.authMode || 'login-verified');
-    } else {
-      authState = {
-        verified: false,
-        email: null,
-        mode: null,
-        firebaseIdToken: null,
-        verificationToken: null
-      };
-      if (otpModeBadge) {
-        otpModeBadge.textContent = 'Verify Gmail to Send';
-        otpModeBadge.classList.remove('verified');
-      }
-      if (submitContactBtn) {
-        submitContactBtn.disabled = true;
-        submitContactBtn.textContent = 'Verify Gmail to Send';
-      }
-      setHint(otpStatusLine, 'Verify your Gmail with OTP to send an email message.');
+    if (otpModeBadge) {
+      otpModeBadge.textContent = '✓ WhatsApp Verified';
+      otpModeBadge.classList.add('verified');
+    }
+    if (submitContactBtn) {
+      submitContactBtn.disabled = false;
+      submitContactBtn.textContent = 'Send Verified Message';
     }
 
     renderWorkspace();
@@ -716,189 +660,100 @@
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
-  const loginTabBtns = document.querySelectorAll('[data-login-tab]');
-
-  function setLoginTab(tab) {
-    loginTabBtns.forEach((btn) => {
-      const active = btn.getAttribute('data-login-tab') === tab;
-      btn.classList.toggle('active', active);
-      btn.setAttribute('aria-selected', String(active));
-    });
-    if (registerForm) registerForm.hidden = tab !== 'register';
-    if (pwLoginForm) pwLoginForm.hidden = tab !== 'password';
-    if (loginForm) loginForm.hidden = tab !== 'otp';
-  }
-
-  loginTabBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const tab = btn.getAttribute('data-login-tab');
-      if (tab) setLoginTab(tab);
-    });
-  });
-
-  document.querySelectorAll('[data-toggle-pw]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const targetId = btn.getAttribute('data-toggle-pw');
-      const input = targetId ? document.getElementById(targetId) : null;
-      if (!input) return;
-      const show = input.type === 'password';
-      input.type = show ? 'text' : 'password';
-      btn.textContent = show ? 'Hide' : 'Show';
-    });
-  });
-
   function lockWebsite() {
     currentSession = null;
+    waOtpMode = null;
+    clearInterval(waCooldownId);
     storageRemove(SESSION_KEY);
     if (siteShell) siteShell.hidden = true;
     if (loginGate) loginGate.hidden = false;
-    if (loginOtpRow) loginOtpRow.hidden = true;
-    if (loginOtpInput) loginOtpInput.value = '';
-    if (regPasswordInput) regPasswordInput.value = '';
-    if (pwPasswordInput) pwPasswordInput.value = '';
+    if (waOtpRow) waOtpRow.hidden = true;
+    if (waDirectBox) waDirectBox.hidden = true;
+    if (waOtpInput) waOtpInput.value = '';
+    if (waSendOtpBtn) {
+      waSendOtpBtn.disabled = false;
+      waSendOtpBtn.textContent = 'Get WhatsApp OTP';
+    }
     if (senderNameInput) senderNameInput.value = '';
     if (senderEmailInput) senderEmailInput.value = '';
     if (senderPhoneInput) senderPhoneInput.value = '';
-    setHint(regStatusLine, 'Your saved projects stay linked privately to this Gmail & password.');
-    setHint(pwStatusLine, 'Sign back in to view your saved projects and custom plans.');
-    setHint(loginStatusLine, 'We will send a 6-digit verification code to your Gmail.');
-    setLoginTab(window.OtpVerifier?.hasAnyPasswordAccount?.() ? 'password' : 'register');
+    setHint(waStatusLine, 'We will generate a free 6-digit code to confirm via WhatsApp (9673911067).');
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
-  // Create Gmail + Personal Password Account
-  registerForm?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (!window.OtpVerifier || !regNameInput || !regEmailInput || !regPasswordInput) return;
-
-    const name = regNameInput.value.trim();
-    const rawEmail = regEmailInput.value.trim();
-    const password = regPasswordInput.value;
-
-    if (regSubmitBtn) {
-      regSubmitBtn.disabled = true;
-      regSubmitBtn.textContent = 'Creating account...';
-    }
-
-    try {
-      const result = await window.OtpVerifier.registerWithPassword(name, rawEmail, password);
-      showToast('Account created! Welcome.');
-      unlockWebsite({
-        name: result.name,
-        email: result.email,
-        authMode: 'password',
-        loggedInAt: new Date().toISOString()
-      });
-    } catch (err) {
-      setHint(regStatusLine, err.message || 'Could not create account.', 'err');
-      showToast(err.message || 'Sign up failed');
-    } finally {
-      if (regSubmitBtn) {
-        regSubmitBtn.disabled = false;
-        regSubmitBtn.textContent = 'Create Account & Enter Website';
-      }
-    }
-  });
-
-  // Login with Existing Gmail + Personal Password
-  pwLoginForm?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (!window.OtpVerifier || !pwEmailInput || !pwPasswordInput) return;
-
-    const rawEmail = pwEmailInput.value.trim();
-    const password = pwPasswordInput.value;
-
-    if (pwSubmitBtn) {
-      pwSubmitBtn.disabled = true;
-      pwSubmitBtn.textContent = 'Logging in...';
-    }
-
-    try {
-      const result = await window.OtpVerifier.loginWithPassword(rawEmail, password);
-      showToast(`Welcome back, ${result.name}!`);
-      unlockWebsite({
-        name: result.name,
-        email: result.email,
-        authMode: 'password',
-        loggedInAt: new Date().toISOString()
-      });
-    } catch (err) {
-      setHint(pwStatusLine, err.message || 'Login failed.', 'err');
-      showToast(err.message || 'Login failed');
-    } finally {
-      if (pwSubmitBtn) {
-        pwSubmitBtn.disabled = false;
-        pwSubmitBtn.textContent = 'Login & Unlock Website';
-      }
-    }
-  });
-
-  // Login Gate OTP Flow
-  loginSendOtpBtn?.addEventListener('click', async () => {
-    if (!window.OtpVerifier || !loginEmailInput) return;
-    const name = loginNameInput?.value.trim() || '';
-    const rawEmail = loginEmailInput.value.trim();
+  // Free WhatsApp OTP Login Flow
+  waSendOtpBtn?.addEventListener('click', async () => {
+    if (!window.OtpVerifier || !waLoginPhoneInput) return;
+    const name = waLoginNameInput?.value.trim() || '';
+    const rawPhone = waLoginPhoneInput.value.trim();
 
     if (!name) {
-      setHint(loginStatusLine, 'Please enter your name first.', 'err');
-      loginNameInput?.focus();
+      setHint(waStatusLine, 'Please enter your full name first.', 'err');
+      waLoginNameInput?.focus();
       return;
     }
 
-    clearInterval(loginCooldownId);
-    loginSendOtpBtn.disabled = true;
-    loginSendOtpBtn.textContent = 'Sending...';
-    setHint(loginStatusLine, 'Sending 6-digit OTP to your Gmail...');
+    clearInterval(waCooldownId);
+    waSendOtpBtn.disabled = true;
+    waSendOtpBtn.textContent = 'Generating...';
+    setHint(waStatusLine, 'Preparing your WhatsApp verification code...');
 
     try {
-      const result = await window.OtpVerifier.sendEmailOtp(rawEmail);
-      loginOtpMode = result.mode;
-      if (loginOtpRow) loginOtpRow.hidden = false;
-      loginOtpInput?.focus();
-      setHint(loginStatusLine, result.message || `OTP sent to ${result.email}.`, 'ok');
-      showToast(`OTP sent to ${result.email}`);
-      startCooldown(loginSendOtpBtn, (id) => { loginCooldownId = id; }, 'Resend OTP', 30);
+      const result = await window.OtpVerifier.sendWhatsAppOtp(rawPhone, name);
+      waOtpMode = result.mode;
+      if (waOtpRow) waOtpRow.hidden = false;
+      if (result.directWaUrl && waDirectBox && waOpenChatLink) {
+        waDirectBox.hidden = false;
+        waOpenChatLink.href = result.directWaUrl;
+        if (waCodeBadge && result.code) waCodeBadge.textContent = result.code;
+      } else if (waDirectBox) {
+        waDirectBox.hidden = true;
+      }
+      waOtpInput?.focus();
+      setHint(waStatusLine, result.message || `WhatsApp code ready for ${result.phone}.`, 'ok');
+      showToast('WhatsApp OTP ready!');
+      startCooldown(waSendOtpBtn, (id) => { waCooldownId = id; }, 'New Code', 30);
     } catch (err) {
-      loginSendOtpBtn.disabled = false;
-      loginSendOtpBtn.textContent = 'Send OTP';
-      setHint(loginStatusLine, err.message || 'Could not send OTP.', 'err');
-      showToast(err.message || 'OTP send failed');
+      waSendOtpBtn.disabled = false;
+      waSendOtpBtn.textContent = 'Get WhatsApp OTP';
+      setHint(waStatusLine, err.message || 'Could not create WhatsApp OTP.', 'err');
+      showToast(err.message || 'WhatsApp OTP failed');
     }
   });
 
-  loginForm?.addEventListener('submit', async (event) => {
+  waLoginForm?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!window.OtpVerifier || !loginEmailInput || !loginOtpInput) return;
+    if (!window.OtpVerifier || !waLoginPhoneInput || !waOtpInput) return;
 
-    const name = loginNameInput?.value.trim() || '';
-    const rawEmail = loginEmailInput.value.trim();
-    const code = loginOtpInput.value.trim();
+    const name = waLoginNameInput?.value.trim() || '';
+    const rawPhone = waLoginPhoneInput.value.trim();
+    const code = waOtpInput.value.trim();
 
     if (!name) {
-      setHint(loginStatusLine, 'Please enter your name.', 'err');
+      setHint(waStatusLine, 'Please enter your name.', 'err');
       return;
     }
 
-    if (loginVerifyBtn) {
-      loginVerifyBtn.disabled = true;
-      loginVerifyBtn.textContent = 'Verifying...';
+    if (waVerifyBtn) {
+      waVerifyBtn.disabled = true;
+      waVerifyBtn.textContent = 'Verifying...';
     }
 
     try {
-      const result = await window.OtpVerifier.verifyEmailOtp(rawEmail, code, loginOtpMode);
-      showToast('Welcome! Gmail verified.');
+      const result = await window.OtpVerifier.verifyWhatsAppOtp(rawPhone, code, waOtpMode);
+      showToast('Welcome! WhatsApp verified.');
       unlockWebsite({
         name,
-        email: result.email,
+        phone: result.phone,
         loggedInAt: new Date().toISOString()
       });
     } catch (err) {
-      setHint(loginStatusLine, err.message || 'Invalid OTP code.', 'err');
+      setHint(waStatusLine, err.message || 'Invalid WhatsApp OTP code.', 'err');
       showToast(err.message || 'Invalid OTP');
     } finally {
-      if (loginVerifyBtn) {
-        loginVerifyBtn.disabled = false;
-        loginVerifyBtn.textContent = 'Verify & Login';
+      if (waVerifyBtn) {
+        waVerifyBtn.disabled = false;
+        waVerifyBtn.textContent = 'Verify & Login';
       }
     }
   });
@@ -908,169 +763,59 @@
     showToast('Logged out successfully');
   });
 
-  // Contact Form OTP re-verification (if customer changes email inside contact form)
-  senderEmailInput?.addEventListener('input', () => {
-    const typed = window.OtpVerifier?.normalizeEmail(senderEmailInput.value.trim());
-    if (currentSession && typed === currentSession.email) {
-      applyVerifiedContactState(currentSession.email, currentSession.authMode || 'login-verified');
-      return;
-    }
-    authState = {
-      verified: false,
-      email: null,
-      mode: null,
-      firebaseIdToken: null,
-      verificationToken: null
-    };
-    if (otpModeBadge) {
-      otpModeBadge.textContent = 'Verify New Gmail';
-      otpModeBadge.classList.remove('verified');
-    }
-    if (submitContactBtn) {
-      submitContactBtn.disabled = true;
-      submitContactBtn.textContent = 'Verify Gmail to Send';
-    }
-    setHint(otpStatusLine, 'Gmail changed — click Send OTP to verify this address.');
-  });
-
-  sendOtpBtn?.addEventListener('click', async () => {
-    if (!window.OtpVerifier || !senderEmailInput) return;
-    const rawEmail = senderEmailInput.value.trim();
-
-    clearInterval(contactCooldownId);
-    sendOtpBtn.disabled = true;
-    sendOtpBtn.textContent = 'Sending...';
-    setHint(otpStatusLine, 'Sending 6-digit OTP to your Gmail...');
-
-    try {
-      const result = await window.OtpVerifier.sendEmailOtp(rawEmail);
-      authState.mode = result.mode;
-      if (otpVerifyRow) otpVerifyRow.hidden = false;
-      otpInput?.focus();
-      setHint(otpStatusLine, result.message || `6-digit OTP sent to ${result.email}.`, 'ok');
-      showToast(`OTP sent to ${result.email}`);
-      startCooldown(sendOtpBtn, (id) => { contactCooldownId = id; }, 'Resend OTP', 30);
-    } catch (err) {
-      sendOtpBtn.disabled = false;
-      sendOtpBtn.textContent = 'Send OTP';
-      setHint(otpStatusLine, err.message || 'Could not send Email OTP.', 'err');
-      showToast(err.message || 'OTP send failed');
-    }
-  });
-
-  verifyOtpBtn?.addEventListener('click', async () => {
-    if (!window.OtpVerifier || !senderEmailInput || !otpInput) return;
-    const rawEmail = senderEmailInput.value.trim();
-    const code = otpInput.value.trim();
-
-    verifyOtpBtn.disabled = true;
-    verifyOtpBtn.textContent = 'Verifying...';
-
-    try {
-      const result = await window.OtpVerifier.verifyEmailOtp(rawEmail, code, authState.mode);
-      applyVerifiedContactState(result.email, result.mode, result);
-      showToast('Gmail OTP verified!');
-    } catch (err) {
-      setHint(otpStatusLine, err.message || 'Invalid OTP code.', 'err');
-      showToast(err.message || 'Invalid OTP');
-    } finally {
-      verifyOtpBtn.disabled = false;
-      verifyOtpBtn.textContent = 'Verify OTP';
-    }
-  });
-
-  contactForm?.addEventListener('submit', async (event) => {
+  contactForm?.addEventListener('submit', (event) => {
     event.preventDefault();
     if (!formFeedback) return;
 
     const name = senderNameInput?.value.trim() || '';
-    const phone = senderPhoneInput?.value.trim() || '';
+    const phone = senderPhoneInput?.value.trim() || currentSession?.phone || '';
+    const email = senderEmailInput?.value.trim() || '';
     const type = projectTypeSelect?.value || 'Project Inquiry';
     const message = messageBodyInput?.value.trim() || '';
 
     formFeedback.replaceChildren();
     formFeedback.className = 'form-feedback';
 
-    if (!authState.verified || !authState.email) {
+    if (!name || !phone || !message) {
       formFeedback.classList.add('err');
-      formFeedback.textContent = 'Please verify your Gmail with OTP first.';
+      formFeedback.textContent = 'Please enter your name, WhatsApp number, and project details.';
       return;
     }
 
-    if (!name || !message) {
-      formFeedback.classList.add('err');
-      formFeedback.textContent = 'Please enter your name and project details.';
-      return;
-    }
-
-    if (submitContactBtn) {
-      submitContactBtn.disabled = true;
-      submitContactBtn.textContent = 'Submitting...';
-    }
-
-    let serverSaved = null;
-    const serverBaseUrl = window.OtpVerifier?.getServerBaseUrl();
-    if (serverBaseUrl && (authState.verificationToken || authState.firebaseIdToken)) {
-      try {
-        serverSaved = await window.OtpVerifier.submitContactToServer({
-          name,
-          email: authState.email,
-          phone,
-          type,
-          message,
-          firebaseIdToken: authState.firebaseIdToken,
-          verificationToken: authState.verificationToken
-        });
-      } catch (err) {
-        formFeedback.classList.add('err');
-        formFeedback.textContent = err.message || 'Server submission failed.';
-        if (submitContactBtn) {
-          submitContactBtn.disabled = false;
-          submitContactBtn.textContent = 'Send Verified Message';
-        }
-        return;
-      }
-    }
-
-    const subject = encodeURIComponent(`[Portfolio - Gmail Verified] ${type} — ${name}`);
+    const subject = encodeURIComponent(`[Portfolio - WhatsApp Verified] ${type} — ${name}`);
     const body = encodeURIComponent(
-      `Hi Krushna,\n\nName: ${name}\nVerified Gmail: ${authState.email}\nPhone: ${phone || 'Not provided'}\nProject Type: ${type}\n\nDetails:\n${message}`
+      `Hi Krushna,\n\nName: ${name}\nWhatsApp Number: ${phone}\nEmail: ${email || 'Not provided'}\nProject Type: ${type}\n\nDetails:\n${message}`
     );
     const mailtoHref = `mailto:krushnagujar55@gmail.com?subject=${subject}&body=${body}`;
 
     formFeedback.classList.add('ok');
     const summary = document.createElement('p');
-    summary.textContent = serverSaved?.id
-      ? `Thanks, ${name}! Verified inquiry saved (#${serverSaved.id.slice(0, 8)})${serverSaved.ownerNotified ? ' and emailed to Krushna' : ''}.`
-      : `Thanks, ${name}! Gmail (${authState.email}) verified — tap below to send directly to krushnagujar55@gmail.com or WhatsApp.`;
+    summary.textContent = `Thanks, ${name}! Tap below to send your inquiry directly on WhatsApp (9673911067), Email, or Call.`;
 
     const box = document.createElement('div');
     box.className = 'mailto-box';
 
-    const emailLink = document.createElement('a');
-    emailLink.href = mailtoHref;
-    emailLink.className = 'btn btn-primary btn-sm';
-    emailLink.textContent = 'Open Email App';
-
-    const waText = encodeURIComponent(`Hi Krushna, I'm ${name} (${authState.email}). Project: ${type}. ${message}`);
+    const waText = encodeURIComponent(
+      `Hi Krushna, I'm ${name} (${phone}${email ? `, ${email}` : ''}). Project: ${type}. ${message}`
+    );
     const waLink = document.createElement('a');
     waLink.href = `https://wa.me/919673911067?text=${waText}`;
-    waLink.className = 'btn btn-secondary btn-sm';
-    waLink.textContent = 'WhatsApp 9673911067';
+    waLink.className = 'btn btn-primary btn-sm';
+    waLink.textContent = 'Send on WhatsApp';
+
+    const emailLink = document.createElement('a');
+    emailLink.href = mailtoHref;
+    emailLink.className = 'btn btn-secondary btn-sm';
+    emailLink.textContent = 'Open Email App';
 
     const callLink = document.createElement('a');
     callLink.href = 'tel:+919373531067';
     callLink.className = 'btn btn-secondary btn-sm';
     callLink.textContent = 'Call 9373531067';
 
-    box.append(emailLink, waLink, callLink);
+    box.append(waLink, emailLink, callLink);
     formFeedback.append(summary, box);
-
-    if (submitContactBtn) {
-      submitContactBtn.disabled = false;
-      submitContactBtn.textContent = 'Send Verified Message';
-    }
-    showToast(serverSaved?.id ? 'Verified inquiry saved!' : 'Ready to send email.');
+    showToast('Inquiry ready to send!');
   });
 
   // Scroll-to-top button
@@ -1104,12 +849,12 @@
     }
   }
 
-  // Boot: restore existing verified customer session or show Login Gate
+  // Boot: restore existing verified WhatsApp session or show Login Gate
   try {
     const rawSession = storageGet(SESSION_KEY);
     if (rawSession) {
       const parsed = JSON.parse(rawSession);
-      if (parsed && (parsed.accountKey || parsed.email || parsed.phone) && parsed.name) {
+      if (parsed && parsed.phone && parsed.name) {
         unlockWebsite(parsed);
         return;
       }

@@ -12,13 +12,13 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="style.css?v=20261211-5" />
+  <link rel="stylesheet" href="style.css?v=20261211-6" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <!-- Full-Screen Gmail OTP Login Gate (shown first before accessing website) -->
-  <section class="login-gate" id="loginGate" aria-label="Customer Gmail OTP Login">
+  <!-- Full-Screen WhatsApp OTP Login Gate (shown first before accessing website) -->
+  <section class="login-gate" id="loginGate" aria-label="Customer WhatsApp OTP Login">
     <div class="hero-glow" aria-hidden="true"></div>
     <div class="login-topbar container">
       <div class="brand">
@@ -48,79 +48,38 @@
         </div>
 
         <p class="login-subtitle">
-          Log in with your <strong>Gmail &amp; Personal Password</strong> (instant, no wait) or <strong>Gmail OTP</strong> to unlock the website, save projects, and use the Cost Estimator.
+          Log in with <strong>Free WhatsApp OTP</strong> to unlock the full website, bookmark projects, save your ideas, and use the Cost Estimator.
         </p>
 
-        <div class="login-tabs" role="tablist" aria-label="Customer login method">
-          <button type="button" class="login-tab active" data-login-tab="register" role="tab" aria-selected="true">Create Account</button>
-          <button type="button" class="login-tab" data-login-tab="password" role="tab" aria-selected="false">Login</button>
-          <button type="button" class="login-tab" data-login-tab="otp" role="tab" aria-selected="false">Gmail OTP</button>
-        </div>
-
-        <!-- Tab 1: Create Gmail + Personal Password Account -->
-        <form id="registerForm" novalidate>
+        <form id="waLoginForm" novalidate>
           <div class="form-row">
-            <label for="regName">Your Full Name</label>
-            <input type="text" id="regName" placeholder="Enter your name" required />
+            <label for="waLoginName">Your Full Name</label>
+            <input type="text" id="waLoginName" placeholder="Enter your name" required />
           </div>
 
           <div class="form-row">
-            <label for="regEmail">Your Gmail / Email</label>
-            <input type="email" id="regEmail" placeholder="yourname@gmail.com" required />
-          </div>
-
-          <div class="form-row">
-            <label for="regPassword">Create Personal Password</label>
+            <label for="waLoginPhone">Your WhatsApp Number</label>
             <div class="otp-input-group">
-              <input type="password" id="regPassword" minlength="6" autocomplete="new-password" placeholder="Min 6 characters" required />
-              <button type="button" class="btn btn-secondary btn-sm toggle-pw-btn" data-toggle-pw="regPassword">Show</button>
+              <input type="tel" id="waLoginPhone" inputmode="tel" placeholder="10-digit WhatsApp number" required />
+              <button type="button" class="btn btn-primary btn-sm" id="waSendOtpBtn">Get WhatsApp OTP</button>
             </div>
-            <p class="otp-hint" id="regStatusLine">Your saved projects stay linked privately to this Gmail &amp; password.</p>
+            <p class="otp-hint" id="waStatusLine">We will generate a free 6-digit code to confirm via WhatsApp (9673911067).</p>
           </div>
 
-          <button type="submit" class="btn btn-primary btn-full" id="regSubmitBtn">Create Account &amp; Enter Website</button>
-        </form>
-
-        <!-- Tab 2: Existing Customer Login with Password -->
-        <form id="pwLoginForm" hidden novalidate>
-          <div class="form-row">
-            <label for="pwEmail">Your Gmail / Email</label>
-            <input type="email" id="pwEmail" placeholder="yourname@gmail.com" required />
-          </div>
-
-          <div class="form-row">
-            <label for="pwPassword">Your Personal Password</label>
-            <div class="otp-input-group">
-              <input type="password" id="pwPassword" autocomplete="current-password" placeholder="Enter your password" required />
-              <button type="button" class="btn btn-secondary btn-sm toggle-pw-btn" data-toggle-pw="pwPassword">Show</button>
+          <div class="form-row" id="waOtpRow" hidden>
+            <div class="wa-direct-box" id="waDirectBox" hidden>
+              <div class="wa-code-row">
+                <span>Your 6-digit OTP:</span>
+                <strong class="wa-code-badge" id="waCodeBadge">000000</strong>
+              </div>
+              <a href="https://wa.me/919673911067" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm btn-full" id="waOpenChatLink">
+                1. Send Code on WhatsApp (9673911067)
+              </a>
             </div>
-            <p class="otp-hint" id="pwStatusLine">Sign back in to view your saved projects and custom plans.</p>
-          </div>
-
-          <button type="submit" class="btn btn-primary btn-full" id="pwSubmitBtn">Login &amp; Unlock Website</button>
-        </form>
-
-        <!-- Tab 3: Optional Gmail OTP Login -->
-        <form id="loginForm" hidden novalidate>
-          <div class="form-row">
-            <label for="loginName">Your Full Name</label>
-            <input type="text" id="loginName" placeholder="Enter your name" required />
-          </div>
-
-          <div class="form-row">
-            <label for="loginEmail">Your Gmail / Email</label>
+            <label for="waOtpInput">2. Enter 6-Digit WhatsApp OTP</label>
             <div class="otp-input-group">
-              <input type="email" id="loginEmail" placeholder="yourname@gmail.com" required />
-              <button type="button" class="btn btn-primary btn-sm" id="loginSendOtpBtn">Send OTP</button>
-            </div>
-            <p class="otp-hint" id="loginStatusLine">We will send a 6-digit verification code to your Gmail.</p>
-          </div>
-
-          <div class="form-row" id="loginOtpRow" hidden>
-            <label for="loginOtpInput">Enter 6-Digit Gmail OTP</label>
-            <div class="otp-input-group">
-              <input type="text" id="loginOtpInput" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit OTP" />
-              <button type="submit" class="btn btn-primary btn-sm" id="loginVerifyBtn">Verify &amp; Login</button>
+              <input type="text" id="waOtpInput" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit OTP" />
+              <button type="submit" class="btn btn-primary btn-sm" id="waVerifyBtn">Verify &amp; Login</button>
             </div>
           </div>
         </form>
@@ -795,7 +754,7 @@
           <form class="contact-form glass-card reveal" id="contactForm" novalidate>
             <div class="form-head">
               <h3>Send a Message</h3>
-              <span class="otp-badge" id="otpModeBadge">Gmail OTP Protected</span>
+              <span class="otp-badge verified" id="otpModeBadge">✓ WhatsApp Verified</span>
             </div>
 
             <div class="form-row">
@@ -804,43 +763,24 @@
             </div>
 
             <div class="form-row">
-              <label for="senderEmail">Your Gmail / Email (OTP Verification)</label>
-              <div class="otp-input-group">
-                <input
-                  type="email"
-                  id="senderEmail"
-                  name="email"
-                  placeholder="yourname@gmail.com"
-                  required
-                />
-                <button type="button" class="btn btn-secondary btn-sm" id="sendOtpBtn">Send OTP</button>
-              </div>
-              <p class="otp-hint" id="otpStatusLine">Verify your Gmail with a 6-digit OTP before sending your message.</p>
-            </div>
-
-            <div class="form-row otp-verify-row" id="otpVerifyRow" hidden>
-              <label for="otpInput">Enter 6-Digit Gmail OTP</label>
-              <div class="otp-input-group">
-                <input
-                  type="text"
-                  id="otpInput"
-                  inputmode="numeric"
-                  maxlength="6"
-                  autocomplete="one-time-code"
-                  placeholder="6-digit OTP"
-                />
-                <button type="button" class="btn btn-primary btn-sm" id="verifyOtpBtn">Verify OTP</button>
-              </div>
-            </div>
-
-            <div class="form-row">
-              <label for="senderPhone">Mobile Number <span class="muted-opt">(Optional)</span></label>
+              <label for="senderPhone">WhatsApp / Mobile Number</label>
               <input
                 type="tel"
                 id="senderPhone"
                 name="phone"
                 inputmode="tel"
                 placeholder="98XXXXXXXX"
+                required
+              />
+            </div>
+
+            <div class="form-row">
+              <label for="senderEmail">Email <span class="muted-opt">(Optional)</span></label>
+              <input
+                type="email"
+                id="senderEmail"
+                name="email"
+                placeholder="yourname@gmail.com"
               />
             </div>
 
@@ -860,8 +800,8 @@
             </div>
 
             <div class="form-actions">
-              <button type="submit" class="btn btn-primary" id="submitContactBtn" disabled>
-                Verify Gmail to Send
+              <button type="submit" class="btn btn-primary" id="submitContactBtn">
+                Send Verified Message
               </button>
             </div>
             <div class="form-feedback" id="formFeedback" role="status" aria-live="polite"></div>
@@ -913,8 +853,8 @@
   <!-- Toast notification -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="firebase-config.js?v=20261211-5"></script>
-  <script src="otp-auth.js?v=20261211-5"></script>
-  <script src="script.js?v=20261211-5"></script>
+  <script src="firebase-config.js?v=20261211-6"></script>
+  <script src="otp-auth.js?v=20261211-6"></script>
+  <script src="script.js?v=20261211-6"></script>
 </body>
 </html>
