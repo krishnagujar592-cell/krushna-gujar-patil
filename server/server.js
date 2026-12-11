@@ -95,7 +95,12 @@ function hasGmailCredentials() {
   return Boolean(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
 }
 
+function hasBrevoCredentials() {
+  return Boolean((process.env.BREVO_API_KEY || '').trim());
+}
+
 function getEmailProviderName() {
+  if (hasBrevoCredentials()) return 'brevo-https';
   if (hasGmailCredentials()) return 'gmail-smtp';
   if (OTP_DEV_MODE) return 'dev-console';
   return 'unconfigured';
@@ -111,15 +116,40 @@ function createGmailTransport() {
   });
 }
 
+async function sendViaBrevo({ to, subject, text, html, replyTo, fromName = 'Krushna Gujar Patil' }) {
+  const apiKey = (process.env.BREVO_API_KEY || '').trim();
+  const senderEmail = (process.env.BREVO_SENDER_EMAIL || process.env.GMAIL_USER || 'krushnagujar555@gmail.com').trim();
+  const payload = {
+    sender: { name: fromName, email: senderEmail },
+    to: [{ email: to }],
+    subject,
+    textContent: text,
+    htmlContent: html
+  };
+  if (replyTo) {
+    payload.replyTo = { email: replyTo };
+  }
+
+  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      'api-key': apiKey,
+      'Content-Type': 'application/json',
+      accept: 'application/json'
+    },
+    body: JSON.stringify(payload)
+  });
+
+  if (!res.ok) {
+    const errText = (await res.text().catch(() => '')).trim();
+    throw new Error(`Brevo API error (${res.status}): ${errText || 'Failed to send email'}`);
+  }
+}
+
 async function sendGmailOtp(recipientEmail, code) {
-  if (hasGmailCredentials()) {
-    const transporter = createGmailTransport();
-    await transporter.sendMail({
-      from: `"Krushna Gujar Patil" <${process.env.GMAIL_USER}>`,
-      to: recipientEmail,
-      subject: `${code} is your verification OTP — Krushna Gujar Patil`,
-      text: `Hello,\n\nYour 6-digit verification OTP is: ${code}\nThis code expires in 5 minutes.\n\nIf you did not request this, you can safely ignore this email.\n\n— Krushna Gujar Patil (App & Web Developer)`,
-      html: `
+  const subject = `${code} is your verification OTP — Krushna Gujar Patil`;
+  const text = `Hello,\n\nYour 6-digit verification OTP is: ${code}\nThis code expires in 5 minutes.\n\nIf you did not request this, you can safely ignore this email.\n\n— Krushna Gujar Patil (App & Web Developer)`;
+  const html = `
         <div style="font-family:system-ui,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;background:#faf3e8;color:#1e1510;border-radius:14px;border:1px solid #e4d4be;">
           <h2 style="margin:0 0 8px;font-family:Georgia,serif;color:#7a492e;">Krushna Gujar Patil</h2>
           <p style="margin:0 0 16px;color:#694e3f;font-size:14px;">Email Verification Code</p>
@@ -128,7 +158,21 @@ async function sendGmailOtp(recipientEmail, code) {
           </div>
           <p style="margin:0;font-size:13px;color:#694e3f;">This OTP is valid for <strong>5 minutes</strong>. Enter it on the website to verify your Gmail and send your message.</p>
         </div>
-      `
+      `;
+
+  if (hasBrevoCredentials()) {
+    await sendViaBrevo({ to: recipientEmail, subject, text, html });
+    return 'brevo-https';
+  }
+
+  if (hasGmailCredentials()) {
+    const transporter = createGmailTransport();
+    await transporter.sendMail({
+      from: `"Krushna Gujar Patil" <${process.env.GMAIL_USER}>`,
+      to: recipientEmail,
+      subject,
+      text,
+      html
     });
     return 'gmail-smtp';
   }
@@ -138,19 +182,41 @@ async function sendGmailOtp(recipientEmail, code) {
     return 'dev-console';
   }
 
-  throw new Error('Gmail SMTP is not configured. Set GMAIL_USER and GMAIL_APP_PASSWORD in server/.env (or OTP_DEV_MODE=true for local test).');
+  throw new Error('Email OTP server is not configured. Set BREVO_API_KEY (HTTPS) or GMAIL_USER + GMAIL_APP_PASSWORD.');
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }
 
 async function notifyOwnerByEmail(entry) {
+  const ownerEmail = (process.env.GMAIL_USER || 'krushnagujar555@gmail.com').trim();
+  const subject = `[Portfolio Inquiry] ${entry.type} — ${entry.name}`;
+  const text = `New verified inquiry on your website:\n\nName: ${entry.name}\nVerified Email: ${entry.email}\nPhone: ${entry.phone || 'Not provided'}\nProject Type: ${entry.type}\nVerified Via: ${entry.verifiedVia}\n\nMessage:\n${entry.message}`;
+
+  if (hasBrevoCredentials()) {
+    await sendViaBrevo({
+      to: ownerEmail,
+      replyTo: entry.email,
+      fromName: 'Portfolio Contact',
+      subject,
+      text,
+      html: `<pre style="font-family:system-ui,sans-serif;white-space:pre-wrap;">${escapeHtml(text)}</pre>`
+    });
+    return true;
+  }
+
   if (!hasGmailCredentials()) return false;
-  const ownerEmail = process.env.GMAIL_USER;
   const transporter = createGmailTransport();
   await transporter.sendMail({
     from: `"Portfolio Contact" <${ownerEmail}>`,
     to: ownerEmail,
     replyTo: entry.email,
-    subject: `[Portfolio Inquiry] ${entry.type} — ${entry.name}`,
-    text: `New verified inquiry on your website:\n\nName: ${entry.name}\nVerified Email: ${entry.email}\nPhone: ${entry.phone || 'Not provided'}\nProject Type: ${entry.type}\nVerified Via: ${entry.verifiedVia}\n\nMessage:\n${entry.message}`
+    subject,
+    text
   });
   return true;
 }

@@ -131,6 +131,9 @@
           email,
           user_email: email,
           recipient: email,
+          to: email,
+          customer_email: email,
+          reply_to: 'krushnagujar55@gmail.com',
           to_name: email.split('@')[0],
           from_name: 'Krushna Narayan Gujar Patil',
           otp_code: code,
@@ -241,45 +244,56 @@
       throw new Error('Please enter a valid Gmail or email address.');
     }
 
+    let lastErr = null;
     const gasUrl = getAppsScriptUrl();
     if (gasUrl) {
-      const data = await postToAppsScript(gasUrl, { action: 'send', email });
-      return {
-        ok: true,
-        mode: 'gmail-otp',
-        email: data.email || email,
-        provider: data.provider || 'google-apps-script',
-        message: data.message,
-        devOtp: null
-      };
+      try {
+        const data = await postToAppsScript(gasUrl, { action: 'send', email });
+        return {
+          ok: true,
+          mode: 'gas-otp',
+          email: data.email || email,
+          provider: data.provider || 'google-apps-script',
+          message: data.message,
+          devOtp: null
+        };
+      } catch (err) {
+        lastErr = err;
+        if (!getServerBaseUrl() && !hasRealEmailJsConfig()) throw err;
+      }
     }
 
     const baseUrl = getServerBaseUrl();
     if (baseUrl) {
-      const res = await fetch(`${baseUrl}/api/otp/send`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) {
-        throw new Error(data.error || 'Could not send OTP to Gmail.');
+      try {
+        const res = await fetch(`${baseUrl}/api/otp/send`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || 'Could not send OTP to Gmail.');
+        }
+        return {
+          ok: true,
+          mode: 'server-otp',
+          email: data.email || email,
+          provider: data.provider,
+          message: data.message,
+          devOtp: data.devOtp || null
+        };
+      } catch (err) {
+        lastErr = err;
+        if (!hasRealEmailJsConfig()) throw err;
       }
-      return {
-        ok: true,
-        mode: 'gmail-otp',
-        email: data.email || email,
-        provider: data.provider,
-        message: data.message,
-        devOtp: data.devOtp || null
-      };
     }
 
     if (hasRealEmailJsConfig()) {
       return sendViaEmailJs(email);
     }
 
-    throw new Error('No Email OTP provider is configured in firebase-config.js.');
+    throw lastErr || new Error('No Email OTP provider is configured in firebase-config.js.');
   }
 
   async function verifyEmailOtp(rawEmail, code, activeMode) {
@@ -289,16 +303,16 @@
       throw new Error('Please enter a valid email and 6-digit OTP code.');
     }
 
-    if (activeMode === 'emailjs-otp' || (!activeMode && !getAppsScriptUrl() && !getServerBaseUrl() && hasRealEmailJsConfig())) {
+    if (activeMode === 'emailjs-otp') {
       return verifyViaEmailJs(email, cleanCode);
     }
 
     const gasUrl = getAppsScriptUrl();
-    if (gasUrl) {
+    if ((activeMode === 'gas-otp' || !activeMode) && gasUrl) {
       const data = await postToAppsScript(gasUrl, { action: 'verify', email, code: cleanCode });
       return {
         ok: true,
-        mode: 'gmail-otp',
+        mode: 'gas-otp',
         email: data.email || email,
         verificationToken: data.verificationToken,
         firebaseIdToken: null
@@ -306,7 +320,7 @@
     }
 
     const baseUrl = getServerBaseUrl();
-    if (baseUrl) {
+    if ((activeMode === 'server-otp' || !activeMode) && baseUrl) {
       const res = await fetch(`${baseUrl}/api/otp/verify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -318,7 +332,7 @@
       }
       return {
         ok: true,
-        mode: 'gmail-otp',
+        mode: 'server-otp',
         email: data.email || email,
         verificationToken: data.verificationToken,
         firebaseIdToken: null

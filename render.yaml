@@ -14,9 +14,9 @@ services:
         value: https://krishnagujar592-cell.github.io
       - key: GMAIL_USER
         value: krushnagujar555@gmail.com
-      - key: GMAIL_APP_PASSWORD
+      - key: BREVO_API_KEY
         sync: false
-      - key: GEMINI_API_KEY
+      - key: GMAIL_APP_PASSWORD
         sync: false
       - key: OTP_DEV_MODE
         value: "false"
