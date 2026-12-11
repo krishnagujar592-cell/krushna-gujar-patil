@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const SESSION_KEY = 'kgp_session_v3';
+  const SESSION_KEY = 'kgp_session_v4';
   const DATA_KEY_PREFIX = 'kgp_customer_data_';
   const AUTO_LOCK_MS = 15 * 60 * 1000;
 
@@ -16,30 +16,7 @@
 
   const loginGate = document.getElementById('loginGate');
   const siteShell = document.getElementById('siteShell');
-  const secRegisterForm = document.getElementById('secRegisterForm');
-  const secRegNameInput = document.getElementById('secRegName');
-  const secRegPhoneInput = document.getElementById('secRegPhone');
-  const secRegPasswordInput = document.getElementById('secRegPassword');
-  const secRegToggleBtn = document.getElementById('secRegToggleBtn');
-  const pwStrengthLabel = document.getElementById('pwStrengthLabel');
-  const pwMeterFill = document.getElementById('pwMeterFill');
-  const ruleLen = document.getElementById('ruleLen');
-  const ruleUpper = document.getElementById('ruleUpper');
-  const ruleNumber = document.getElementById('ruleNumber');
-  const ruleSymbol = document.getElementById('ruleSymbol');
-  const secBioSignupRow = document.getElementById('secBioSignupRow');
-  const secEnableBioOnSignup = document.getElementById('secEnableBioOnSignup');
-  const secRegStatus = document.getElementById('secRegStatus');
-  const secRegBtn = document.getElementById('secRegBtn');
-  const secLoginForm = document.getElementById('secLoginForm');
-  const secLoginPhoneInput = document.getElementById('secLoginPhone');
-  const secLoginPasswordInput = document.getElementById('secLoginPassword');
-  const secLoginToggleBtn = document.getElementById('secLoginToggleBtn');
-  const secLoginStatus = document.getElementById('secLoginStatus');
-  const secLoginBtn = document.getElementById('secLoginBtn');
-  const secBiometricLoginBtn = document.getElementById('secBiometricLoginBtn');
   const secAccountSummary = document.getElementById('secAccountSummary');
-  const enableBiometricBtn = document.getElementById('enableBiometricBtn');
   const lockNowBtn = document.getElementById('lockNowBtn');
   const googleSignInBtn = document.getElementById('googleSignInBtn');
   const googleStatusLine = document.getElementById('googleStatusLine');
@@ -711,30 +688,15 @@
       if (secAccountSummary) {
         secAccountSummary.textContent = `Google Sign-In Verified (${normalizedSession.email}) • 15m Auto-Lock Active`;
       }
-      if (enableBiometricBtn) enableBiometricBtn.hidden = true;
       if (resendVerifyBtn) resendVerifyBtn.hidden = true;
       if (refreshVerifyBtn) refreshVerifyBtn.hidden = true;
-    } else if (isCloudEmail) {
+    } else {
       const verified = Boolean(normalizedSession.emailVerified);
       if (secAccountSummary) {
         secAccountSummary.textContent = `Firebase Cloud Account (${normalizedSession.email}) • Gmail Verification: ${verified ? 'Verified ✓' : 'Check Inbox / Spam'} • 15m Auto-Lock`;
       }
-      if (enableBiometricBtn) enableBiometricBtn.hidden = true;
       if (resendVerifyBtn) resendVerifyBtn.hidden = verified;
       if (refreshVerifyBtn) refreshVerifyBtn.hidden = verified;
-    } else {
-      if (resendVerifyBtn) resendVerifyBtn.hidden = true;
-      if (refreshVerifyBtn) refreshVerifyBtn.hidden = true;
-      const secInfo = window.OtpVerifier?.getAccountSecurityInfo?.(normalizedSession.phone);
-      const bioActive = Boolean(secInfo?.hasBiometric || normalizedSession.hasBiometric);
-      if (secAccountSummary) {
-        const blocked = Number(secInfo?.blockedCount || 0);
-        secAccountSummary.textContent = `PBKDF2-210K Encrypted • 15m Auto-Lock • Fingerprint/Face: ${bioActive ? 'Active' : 'Not set'} • Lockouts triggered: ${blocked}`;
-      }
-      if (enableBiometricBtn) {
-        const bioSupported = Boolean(window.OtpVerifier?.isBiometricSupported?.());
-        enableBiometricBtn.hidden = !bioSupported || bioActive;
-      }
     }
 
     startIdleWatcher();
@@ -753,8 +715,6 @@
     });
     if (cloudRegisterForm) cloudRegisterForm.hidden = tab !== 'cloud-register';
     if (cloudLoginForm) cloudLoginForm.hidden = tab !== 'cloud-login';
-    if (secRegisterForm) secRegisterForm.hidden = tab !== 'register';
-    if (secLoginForm) secLoginForm.hidden = tab !== 'login';
   }
 
   secTabBtns.forEach((btn) => {
@@ -775,8 +735,6 @@
 
   wirePasswordToggle(cloudRegToggleBtn, cloudRegPasswordInput);
   wirePasswordToggle(cloudLoginToggleBtn, cloudLoginPasswordInput);
-  wirePasswordToggle(secRegToggleBtn, secRegPasswordInput);
-  wirePasswordToggle(secLoginToggleBtn, secLoginPasswordInput);
 
   function bindPasswordStrengthMeter(input, els) {
     const update = () => {
@@ -815,22 +773,6 @@
     fill: cloudPwMeterFill
   });
 
-  const updateDeviceStrengthUI = bindPasswordStrengthMeter(secRegPasswordInput, {
-    len: ruleLen,
-    upper: ruleUpper,
-    num: ruleNumber,
-    sym: ruleSymbol,
-    label: pwStrengthLabel,
-    fill: pwMeterFill
-  });
-
-  function refreshBiometricAvailability() {
-    const supported = Boolean(window.OtpVerifier?.isBiometricSupported?.());
-    if (secBioSignupRow) secBioSignupRow.hidden = !supported;
-    if (secBiometricLoginBtn) secBiometricLoginBtn.hidden = !supported;
-  }
-  refreshBiometricAvailability();
-
   function lockWebsite(customMsg = '') {
     currentSession = null;
     stopIdleWatcher();
@@ -844,23 +786,17 @@
     }
     if (cloudRegPasswordInput) cloudRegPasswordInput.value = '';
     if (cloudLoginPasswordInput) cloudLoginPasswordInput.value = '';
-    if (secRegPasswordInput) secRegPasswordInput.value = '';
-    if (secLoginPasswordInput) secLoginPasswordInput.value = '';
     if (senderNameInput) senderNameInput.value = '';
     if (senderEmailInput) senderEmailInput.value = '';
     if (senderPhoneInput) senderPhoneInput.value = '';
     updateCloudStrengthUI();
-    updateDeviceStrengthUI();
     setHint(cloudRegStatus, 'Creates a Firebase Cloud account and sends a Gmail verification link.');
-    setHint(cloudLoginStatus, 'Verified on Google Firebase Auth servers with JWT session protection.');
-    setHint(secRegStatus, 'Password uses 210,000-round PBKDF2 SHA-256 cryptographic protection.');
     setHint(
-      secLoginStatus,
-      customMsg || '5 wrong password attempts trigger a 15-minute anti-hack security lock.',
+      cloudLoginStatus,
+      customMsg || 'Verified on Google Firebase Auth servers with JWT session protection.',
       customMsg ? 'err' : ''
     );
-    const hasExisting = Boolean(window.OtpVerifier?.hasAnySecureAccount?.());
-    setSecurityTab(customMsg ? 'cloud-login' : (hasExisting ? 'login' : 'cloud-register'));
+    setSecurityTab(customMsg ? 'cloud-login' : 'cloud-register');
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
@@ -988,130 +924,6 @@
       showToast('Could not check verification status');
     } finally {
       refreshVerifyBtn.disabled = false;
-    }
-  });
-
-  // Create High-Security Account
-  secRegisterForm?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (!window.OtpVerifier || !secRegNameInput || !secRegPhoneInput || !secRegPasswordInput) return;
-
-    const name = secRegNameInput.value.trim();
-    const rawPhone = secRegPhoneInput.value.trim();
-    const password = secRegPasswordInput.value;
-
-    if (secRegBtn) {
-      secRegBtn.disabled = true;
-      secRegBtn.textContent = 'Securing account...';
-    }
-
-    try {
-      const result = await window.OtpVerifier.registerSecureAccount(name, rawPhone, password);
-      let bioRegistered = false;
-      if (secEnableBioOnSignup?.checked && window.OtpVerifier.isBiometricSupported()) {
-        try {
-          await window.OtpVerifier.registerBiometricForPhone(result.phone);
-          bioRegistered = true;
-        } catch {
-          // Account still created even if user dismissed OS biometric prompt
-        }
-      }
-      showToast(bioRegistered ? 'Secure account + Fingerprint ready!' : 'Secure account created!');
-      unlockWebsite({
-        name: result.name,
-        phone: result.phone,
-        hasBiometric: bioRegistered,
-        expiresAt: Date.now() + AUTO_LOCK_MS,
-        loggedInAt: result.lastLoginAt
-      });
-    } catch (err) {
-      setHint(secRegStatus, err.message || 'Could not create secure account.', 'err');
-      showToast(err.message || 'Check security requirements');
-    } finally {
-      if (secRegBtn) {
-        secRegBtn.disabled = false;
-        secRegBtn.textContent = 'Create Secure Account →';
-      }
-    }
-  });
-
-  // Secure Password Login (with 5-attempt 15-min Lockout)
-  secLoginForm?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (!window.OtpVerifier || !secLoginPhoneInput || !secLoginPasswordInput) return;
-
-    const rawPhone = secLoginPhoneInput.value.trim();
-    const password = secLoginPasswordInput.value;
-
-    if (secLoginBtn) {
-      secLoginBtn.disabled = true;
-      secLoginBtn.textContent = 'Verifying...';
-    }
-
-    try {
-      const result = await window.OtpVerifier.loginSecureAccount(rawPhone, password);
-      showToast(`Welcome back, ${result.name}!`);
-      unlockWebsite({
-        name: result.name,
-        phone: result.phone,
-        hasBiometric: result.hasBiometric,
-        expiresAt: Date.now() + AUTO_LOCK_MS,
-        loggedInAt: result.lastLoginAt
-      });
-    } catch (err) {
-      setHint(secLoginStatus, err.message || 'Login failed.', 'err');
-      showToast(err.message || 'Authentication failed');
-    } finally {
-      if (secLoginBtn) {
-        secLoginBtn.disabled = false;
-        secLoginBtn.textContent = 'Unlock Securely →';
-      }
-    }
-  });
-
-  // Biometric Passkey Unlock
-  secBiometricLoginBtn?.addEventListener('click', async () => {
-    if (!window.OtpVerifier || !secLoginPhoneInput) return;
-    const rawPhone = secLoginPhoneInput.value.trim();
-
-    secBiometricLoginBtn.disabled = true;
-    try {
-      const result = await window.OtpVerifier.loginWithBiometric(rawPhone);
-      showToast(`Unlocked via Biometric, ${result.name}!`);
-      unlockWebsite({
-        name: result.name,
-        phone: result.phone,
-        hasBiometric: true,
-        expiresAt: Date.now() + AUTO_LOCK_MS,
-        loggedInAt: result.lastLoginAt
-      });
-    } catch (err) {
-      setHint(secLoginStatus, err.message || 'Biometric unlock failed.', 'err');
-      showToast(err.message || 'Biometric unlock failed');
-    } finally {
-      secBiometricLoginBtn.disabled = false;
-    }
-  });
-
-  // Enable Biometric inside Security Center
-  enableBiometricBtn?.addEventListener('click', async () => {
-    if (!currentSession?.phone || !window.OtpVerifier?.registerBiometricForPhone) return;
-    enableBiometricBtn.disabled = true;
-    try {
-      await window.OtpVerifier.registerBiometricForPhone(currentSession.phone);
-      currentSession.hasBiometric = true;
-      storageSet(SESSION_KEY, JSON.stringify(currentSession));
-      enableBiometricBtn.hidden = true;
-      if (secAccountSummary) {
-        const secInfo = window.OtpVerifier.getAccountSecurityInfo(currentSession.phone);
-        const blocked = Number(secInfo?.blockedCount || 0);
-        secAccountSummary.textContent = `PBKDF2-210K Encrypted • 15m Auto-Lock • Fingerprint/Face: Active • Lockouts triggered: ${blocked}`;
-      }
-      showToast('Fingerprint / Face Lock enabled!');
-    } catch (err) {
-      showToast(err.message || 'Could not enable Biometric Lock');
-    } finally {
-      enableBiometricBtn.disabled = false;
     }
   });
 

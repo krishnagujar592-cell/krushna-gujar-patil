@@ -12,7 +12,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="style.css?v=20261211-13" />
+  <link rel="stylesheet" href="style.css?v=20261211-14" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -42,13 +42,13 @@
         <div class="login-brand-row">
           <img src="logo.jpg" alt=".kg logo" class="avatar-logo" />
           <div>
-            <span class="eyebrow">🛡 High-Security Portal</span>
+            <span class="eyebrow">Firebase Customer Portal</span>
             <h1>Welcome to Krushna's Portfolio</h1>
           </div>
         </div>
 
         <p class="login-subtitle">
-          Sign in with <strong>Google</strong> or use <strong>High-Security Mobile Login</strong> (210K PBKDF2, Biometric Lock &amp; 15m Auto-Lock).
+          Sign in with <strong>Google</strong> or <strong>Firebase Gmail Verification</strong> to unlock the full website, save projects, and use the Cost Estimator.
         </p>
 
         <div class="google-auth-wrap" id="googleAuthWrap">
@@ -64,13 +64,11 @@
           <p class="otp-hint" id="googleStatusLine" hidden></p>
         </div>
 
-        <div class="login-divider"><span>OR USE CLOUD / DEVICE SECURITY</span></div>
+        <div class="login-divider"><span>OR USE FIREBASE GMAIL VERIFICATION</span></div>
 
-        <div class="login-tabs" role="tablist" aria-label="Security login mode">
-          <button type="button" class="login-tab active" data-sec-tab="cloud-register" role="tab" aria-selected="true">Cloud Sign Up</button>
-          <button type="button" class="login-tab" data-sec-tab="cloud-login" role="tab" aria-selected="false">Cloud Login</button>
-          <button type="button" class="login-tab" data-sec-tab="register" role="tab" aria-selected="false">Device Account</button>
-          <button type="button" class="login-tab" data-sec-tab="login" role="tab" aria-selected="false">Device Unlock</button>
+        <div class="login-tabs" role="tablist" aria-label="Firebase login mode">
+          <button type="button" class="login-tab active" data-sec-tab="cloud-register" role="tab" aria-selected="true">Create Gmail Account</button>
+          <button type="button" class="login-tab" data-sec-tab="cloud-login" role="tab" aria-selected="false">Gmail Login</button>
         </div>
 
         <!-- Firebase Cloud Sign Up + Gmail Verification Link -->
@@ -132,78 +130,10 @@
           <button type="submit" class="btn btn-primary btn-full" id="cloudLoginBtn">Login to Cloud Portal →</button>
         </form>
 
-        <!-- Create High-Security Device Account -->
-        <form id="secRegisterForm" hidden novalidate>
-          <div class="form-row">
-            <label for="secRegName">Your Full Name</label>
-            <input type="text" id="secRegName" placeholder="Enter your full name" required />
-          </div>
-
-          <div class="form-row">
-            <label for="secRegPhone">WhatsApp / Mobile Number</label>
-            <input type="tel" id="secRegPhone" inputmode="tel" placeholder="10-digit mobile number" required />
-          </div>
-
-          <div class="form-row">
-            <div class="pw-label-row">
-              <label for="secRegPassword">Create Strong Password</label>
-              <span class="pw-strength-label" id="pwStrengthLabel">Too Weak</span>
-            </div>
-            <div class="otp-input-group">
-              <input type="password" id="secRegPassword" autocomplete="new-password" placeholder="8+ chars (Aa1@)" required />
-              <button type="button" class="btn btn-secondary btn-sm" id="secRegToggleBtn">Show</button>
-            </div>
-            <div class="pw-meter-track" aria-hidden="true">
-              <div class="pw-meter-fill" id="pwMeterFill"></div>
-            </div>
-            <div class="pw-rules" aria-live="polite">
-              <span class="pw-rule" id="ruleLen">8+ chars</span>
-              <span class="pw-rule" id="ruleUpper">A-Z &amp; a-z</span>
-              <span class="pw-rule" id="ruleNumber">0-9</span>
-              <span class="pw-rule" id="ruleSymbol">@#$!</span>
-            </div>
-          </div>
-
-          <div class="form-row bio-check-row" id="secBioSignupRow" hidden>
-            <label class="check-pill bio-check-pill">
-              <input type="checkbox" id="secEnableBioOnSignup" checked />
-              <span>Enable Fingerprint / Face Lock on this phone</span>
-            </label>
-          </div>
-
-          <p class="otp-hint" id="secRegStatus">Password uses 210,000-round PBKDF2 SHA-256 cryptographic protection.</p>
-
-          <button type="submit" class="btn btn-primary btn-full" id="secRegBtn">Create Secure Account →</button>
-        </form>
-
-        <!-- Secure Login -->
-        <form id="secLoginForm" hidden novalidate>
-          <div class="form-row">
-            <label for="secLoginPhone">Registered Mobile Number</label>
-            <input type="tel" id="secLoginPhone" inputmode="tel" placeholder="10-digit mobile number" required />
-          </div>
-
-          <div class="form-row">
-            <label for="secLoginPassword">Your Strong Password</label>
-            <div class="otp-input-group">
-              <input type="password" id="secLoginPassword" autocomplete="current-password" placeholder="Enter your password" required />
-              <button type="button" class="btn btn-secondary btn-sm" id="secLoginToggleBtn">Show</button>
-            </div>
-            <p class="otp-hint" id="secLoginStatus">5 wrong password attempts trigger a 15-minute anti-hack security lock.</p>
-          </div>
-
-          <div class="sec-login-actions">
-            <button type="submit" class="btn btn-primary btn-full" id="secLoginBtn">Unlock Securely →</button>
-            <button type="button" class="btn btn-secondary btn-full biometric-btn" id="secBiometricLoginBtn" hidden>
-              🔓 Unlock with Fingerprint / Face Lock
-            </button>
-          </div>
-        </form>
-
         <div class="login-perks">
-          <span>✓ 210K PBKDF2</span>
-          <span>✓ Biometric Lock</span>
-          <span>✓ 5-Try Lockout</span>
+          <span>✓ Google Sign-In</span>
+          <span>✓ Firebase Cloud</span>
+          <span>✓ Gmail Verify Link</span>
           <span>✓ 15m Auto-Lock</span>
         </div>
 
@@ -744,7 +674,6 @@
           <div class="security-strip-actions">
             <button type="button" class="btn btn-secondary btn-sm" id="resendVerifyBtn" hidden>Send Gmail Verification</button>
             <button type="button" class="btn btn-secondary btn-sm" id="refreshVerifyBtn" hidden>I Verified</button>
-            <button type="button" class="btn btn-secondary btn-sm" id="enableBiometricBtn" hidden>Enable Fingerprint / Face Lock</button>
             <button type="button" class="btn btn-secondary btn-sm" id="lockNowBtn">Lock Now</button>
           </div>
         </div>
@@ -960,24 +889,24 @@
             </div>
 
             <div class="form-row">
-              <label for="senderPhone">WhatsApp / Mobile Number</label>
+              <label for="senderEmail">Your Gmail / Email</label>
+              <input
+                type="email"
+                id="senderEmail"
+                name="email"
+                placeholder="yourname@gmail.com"
+                required
+              />
+            </div>
+
+            <div class="form-row">
+              <label for="senderPhone">WhatsApp / Mobile Number <span class="muted-opt">(Optional)</span></label>
               <input
                 type="tel"
                 id="senderPhone"
                 name="phone"
                 inputmode="tel"
                 placeholder="98XXXXXXXX"
-                required
-              />
-            </div>
-
-            <div class="form-row">
-              <label for="senderEmail">Email <span class="muted-opt">(Optional)</span></label>
-              <input
-                type="email"
-                id="senderEmail"
-                name="email"
-                placeholder="yourname@gmail.com"
               />
             </div>
 
@@ -1050,8 +979,8 @@
   <!-- Toast notification -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="firebase-config.js?v=20261211-13"></script>
-  <script src="otp-auth.js?v=20261211-13"></script>
-  <script src="script.js?v=20261211-13"></script>
+  <script src="firebase-config.js?v=20261211-14"></script>
+  <script src="otp-auth.js?v=20261211-14"></script>
+  <script src="script.js?v=20261211-14"></script>
 </body>
 </html>
