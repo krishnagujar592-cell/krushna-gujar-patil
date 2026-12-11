@@ -1378,25 +1378,23 @@ textarea {
 }
 
 .login-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
   margin-bottom: 1.05rem;
-  padding: 0.28rem;
-  border-radius: 999px;
+  padding: 0.3rem;
+  border-radius: var(--radius-sm);
   background: var(--bg-alt);
   border: 1px solid var(--border);
 }
 
 .login-tab {
-  flex: 1 1 0;
-  min-width: fit-content;
   border: 0;
   background: transparent;
   color: var(--text-muted);
-  padding: 0.5rem 0.75rem;
-  border-radius: 999px;
-  font-size: 0.84rem;
+  padding: 0.48rem 0.65rem;
+  border-radius: 8px;
+  font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.2s ease, color 0.2s ease;

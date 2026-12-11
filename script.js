@@ -43,6 +43,28 @@
   const lockNowBtn = document.getElementById('lockNowBtn');
   const googleSignInBtn = document.getElementById('googleSignInBtn');
   const googleStatusLine = document.getElementById('googleStatusLine');
+  const cloudRegisterForm = document.getElementById('cloudRegisterForm');
+  const cloudRegNameInput = document.getElementById('cloudRegName');
+  const cloudRegEmailInput = document.getElementById('cloudRegEmail');
+  const cloudRegPasswordInput = document.getElementById('cloudRegPassword');
+  const cloudRegToggleBtn = document.getElementById('cloudRegToggleBtn');
+  const cloudPwStrengthLabel = document.getElementById('cloudPwStrengthLabel');
+  const cloudPwMeterFill = document.getElementById('cloudPwMeterFill');
+  const cloudRuleLen = document.getElementById('cloudRuleLen');
+  const cloudRuleUpper = document.getElementById('cloudRuleUpper');
+  const cloudRuleNumber = document.getElementById('cloudRuleNumber');
+  const cloudRuleSymbol = document.getElementById('cloudRuleSymbol');
+  const cloudRegStatus = document.getElementById('cloudRegStatus');
+  const cloudRegBtn = document.getElementById('cloudRegBtn');
+  const cloudLoginForm = document.getElementById('cloudLoginForm');
+  const cloudLoginEmailInput = document.getElementById('cloudLoginEmail');
+  const cloudLoginPasswordInput = document.getElementById('cloudLoginPassword');
+  const cloudLoginToggleBtn = document.getElementById('cloudLoginToggleBtn');
+  const forgotPwBtn = document.getElementById('forgotPwBtn');
+  const cloudLoginStatus = document.getElementById('cloudLoginStatus');
+  const cloudLoginBtn = document.getElementById('cloudLoginBtn');
+  const resendVerifyBtn = document.getElementById('resendVerifyBtn');
+  const refreshVerifyBtn = document.getElementById('refreshVerifyBtn');
 
   const accountAvatar = document.getElementById('accountAvatar');
   const accountEmailText = document.getElementById('accountEmailText');
@@ -673,8 +695,11 @@
     }
 
     const isGoogle = normalizedSession.authMode === 'google-gmail';
+    const isCloudEmail = normalizedSession.authMode === 'firebase-email';
     if (otpModeBadge) {
-      otpModeBadge.textContent = isGoogle ? '✓ Google Verified' : '✓ Security Verified';
+      if (isGoogle) otpModeBadge.textContent = '✓ Google Verified';
+      else if (isCloudEmail) otpModeBadge.textContent = normalizedSession.emailVerified ? '✓ Cloud Gmail Verified' : '✓ Cloud Account';
+      else otpModeBadge.textContent = '✓ Security Verified';
       otpModeBadge.classList.add('verified');
     }
     if (submitContactBtn) {
@@ -687,7 +712,19 @@
         secAccountSummary.textContent = `Google Sign-In Verified (${normalizedSession.email}) • 15m Auto-Lock Active`;
       }
       if (enableBiometricBtn) enableBiometricBtn.hidden = true;
+      if (resendVerifyBtn) resendVerifyBtn.hidden = true;
+      if (refreshVerifyBtn) refreshVerifyBtn.hidden = true;
+    } else if (isCloudEmail) {
+      const verified = Boolean(normalizedSession.emailVerified);
+      if (secAccountSummary) {
+        secAccountSummary.textContent = `Firebase Cloud Account (${normalizedSession.email}) • Gmail Verification: ${verified ? 'Verified ✓' : 'Check Inbox / Spam'} • 15m Auto-Lock`;
+      }
+      if (enableBiometricBtn) enableBiometricBtn.hidden = true;
+      if (resendVerifyBtn) resendVerifyBtn.hidden = verified;
+      if (refreshVerifyBtn) refreshVerifyBtn.hidden = verified;
     } else {
+      if (resendVerifyBtn) resendVerifyBtn.hidden = true;
+      if (refreshVerifyBtn) refreshVerifyBtn.hidden = true;
       const secInfo = window.OtpVerifier?.getAccountSecurityInfo?.(normalizedSession.phone);
       const bioActive = Boolean(secInfo?.hasBiometric || normalizedSession.hasBiometric);
       if (secAccountSummary) {
@@ -714,6 +751,8 @@
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-selected', String(active));
     });
+    if (cloudRegisterForm) cloudRegisterForm.hidden = tab !== 'cloud-register';
+    if (cloudLoginForm) cloudLoginForm.hidden = tab !== 'cloud-login';
     if (secRegisterForm) secRegisterForm.hidden = tab !== 'register';
     if (secLoginForm) secLoginForm.hidden = tab !== 'login';
   }
@@ -734,34 +773,56 @@
     });
   }
 
+  wirePasswordToggle(cloudRegToggleBtn, cloudRegPasswordInput);
+  wirePasswordToggle(cloudLoginToggleBtn, cloudLoginPasswordInput);
   wirePasswordToggle(secRegToggleBtn, secRegPasswordInput);
   wirePasswordToggle(secLoginToggleBtn, secLoginPasswordInput);
 
-  function updatePasswordStrengthUI() {
-    if (!secRegPasswordInput || !window.OtpVerifier?.evaluatePasswordStrength) return;
-    const res = window.OtpVerifier.evaluatePasswordStrength(secRegPasswordInput.value);
-    if (ruleLen) ruleLen.classList.toggle('pass', res.checks.length);
-    if (ruleUpper) ruleUpper.classList.toggle('pass', res.checks.upper && res.checks.lower);
-    if (ruleNumber) ruleNumber.classList.toggle('pass', res.checks.number);
-    if (ruleSymbol) ruleSymbol.classList.toggle('pass', res.checks.symbol);
+  function bindPasswordStrengthMeter(input, els) {
+    const update = () => {
+      if (!input || !window.OtpVerifier?.evaluatePasswordStrength) return;
+      const res = window.OtpVerifier.evaluatePasswordStrength(input.value);
+      if (els.len) els.len.classList.toggle('pass', res.checks.length);
+      if (els.upper) els.upper.classList.toggle('pass', res.checks.upper && res.checks.lower);
+      if (els.num) els.num.classList.toggle('pass', res.checks.number);
+      if (els.sym) els.sym.classList.toggle('pass', res.checks.symbol);
 
-    if (pwStrengthLabel) {
-      pwStrengthLabel.textContent = res.label;
-      pwStrengthLabel.className = res.valid
-        ? 'pw-strength-label strong'
-        : (res.score >= 3 ? 'pw-strength-label' : 'pw-strength-label warn');
-    }
-    if (pwMeterFill) {
-      const pct = Math.min(100, Math.round((res.score / 5) * 100));
-      pwMeterFill.style.width = `${pct}%`;
-      pwMeterFill.style.backgroundColor = res.valid
-        ? 'var(--success)'
-        : (res.score >= 3 ? 'var(--accent)' : 'var(--danger)');
-    }
+      if (els.label) {
+        els.label.textContent = res.label;
+        els.label.className = res.valid
+          ? 'pw-strength-label strong'
+          : (res.score >= 3 ? 'pw-strength-label' : 'pw-strength-label warn');
+      }
+      if (els.fill) {
+        const pct = Math.min(100, Math.round((res.score / 5) * 100));
+        els.fill.style.width = `${pct}%`;
+        els.fill.style.backgroundColor = res.valid
+          ? 'var(--success)'
+          : (res.score >= 3 ? 'var(--accent)' : 'var(--danger)');
+      }
+    };
+    input?.addEventListener('input', update);
+    update();
+    return update;
   }
 
-  secRegPasswordInput?.addEventListener('input', updatePasswordStrengthUI);
-  updatePasswordStrengthUI();
+  const updateCloudStrengthUI = bindPasswordStrengthMeter(cloudRegPasswordInput, {
+    len: cloudRuleLen,
+    upper: cloudRuleUpper,
+    num: cloudRuleNumber,
+    sym: cloudRuleSymbol,
+    label: cloudPwStrengthLabel,
+    fill: cloudPwMeterFill
+  });
+
+  const updateDeviceStrengthUI = bindPasswordStrengthMeter(secRegPasswordInput, {
+    len: ruleLen,
+    upper: ruleUpper,
+    num: ruleNumber,
+    sym: ruleSymbol,
+    label: pwStrengthLabel,
+    fill: pwMeterFill
+  });
 
   function refreshBiometricAvailability() {
     const supported = Boolean(window.OtpVerifier?.isBiometricSupported?.());
@@ -781,12 +842,17 @@
       googleStatusLine.hidden = true;
       googleStatusLine.textContent = '';
     }
+    if (cloudRegPasswordInput) cloudRegPasswordInput.value = '';
+    if (cloudLoginPasswordInput) cloudLoginPasswordInput.value = '';
     if (secRegPasswordInput) secRegPasswordInput.value = '';
     if (secLoginPasswordInput) secLoginPasswordInput.value = '';
     if (senderNameInput) senderNameInput.value = '';
     if (senderEmailInput) senderEmailInput.value = '';
     if (senderPhoneInput) senderPhoneInput.value = '';
-    updatePasswordStrengthUI();
+    updateCloudStrengthUI();
+    updateDeviceStrengthUI();
+    setHint(cloudRegStatus, 'Creates a Firebase Cloud account and sends a Gmail verification link.');
+    setHint(cloudLoginStatus, 'Verified on Google Firebase Auth servers with JWT session protection.');
     setHint(secRegStatus, 'Password uses 210,000-round PBKDF2 SHA-256 cryptographic protection.');
     setHint(
       secLoginStatus,
@@ -794,9 +860,136 @@
       customMsg ? 'err' : ''
     );
     const hasExisting = Boolean(window.OtpVerifier?.hasAnySecureAccount?.());
-    setSecurityTab(customMsg || hasExisting ? 'login' : 'register');
+    setSecurityTab(customMsg ? 'cloud-login' : (hasExisting ? 'login' : 'cloud-register'));
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
+
+  // Firebase Cloud Email Sign Up (with Gmail Verification Link)
+  cloudRegisterForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!window.OtpVerifier?.signUpFirebaseEmail || !cloudRegNameInput || !cloudRegEmailInput || !cloudRegPasswordInput) return;
+
+    const name = cloudRegNameInput.value.trim();
+    const rawEmail = cloudRegEmailInput.value.trim();
+    const password = cloudRegPasswordInput.value;
+
+    if (cloudRegBtn) {
+      cloudRegBtn.disabled = true;
+      cloudRegBtn.textContent = 'Creating Cloud Account...';
+    }
+
+    try {
+      const result = await window.OtpVerifier.signUpFirebaseEmail(name, rawEmail, password);
+      showToast(result.verificationSent ? 'Account created! Verification link sent to Gmail.' : 'Cloud account created!');
+      unlockWebsite({
+        name: result.name,
+        email: result.email,
+        uid: result.uid,
+        emailVerified: result.emailVerified,
+        authMode: 'firebase-email',
+        expiresAt: Date.now() + AUTO_LOCK_MS,
+        loggedInAt: new Date().toISOString()
+      });
+    } catch (err) {
+      setHint(cloudRegStatus, err.message || 'Cloud sign up failed.', 'err');
+      showToast(err.message || 'Sign up failed');
+    } finally {
+      if (cloudRegBtn) {
+        cloudRegBtn.disabled = false;
+        cloudRegBtn.textContent = 'Create Cloud Account →';
+      }
+    }
+  });
+
+  // Firebase Cloud Email Login + Reset Password
+  cloudLoginForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!window.OtpVerifier?.signInFirebaseEmail || !cloudLoginEmailInput || !cloudLoginPasswordInput) return;
+
+    const rawEmail = cloudLoginEmailInput.value.trim();
+    const password = cloudLoginPasswordInput.value;
+
+    if (cloudLoginBtn) {
+      cloudLoginBtn.disabled = true;
+      cloudLoginBtn.textContent = 'Signing in...';
+    }
+
+    try {
+      const result = await window.OtpVerifier.signInFirebaseEmail(rawEmail, password);
+      showToast(`Welcome back, ${result.name}!`);
+      unlockWebsite({
+        name: result.name,
+        email: result.email,
+        uid: result.uid,
+        emailVerified: result.emailVerified,
+        authMode: 'firebase-email',
+        expiresAt: Date.now() + AUTO_LOCK_MS,
+        loggedInAt: new Date().toISOString()
+      });
+    } catch (err) {
+      setHint(cloudLoginStatus, err.message || 'Cloud login failed.', 'err');
+      showToast(err.message || 'Login failed');
+    } finally {
+      if (cloudLoginBtn) {
+        cloudLoginBtn.disabled = false;
+        cloudLoginBtn.textContent = 'Login to Cloud Portal →';
+      }
+    }
+  });
+
+  forgotPwBtn?.addEventListener('click', async () => {
+    if (!window.OtpVerifier?.resetFirebasePassword || !cloudLoginEmailInput) return;
+    const rawEmail = cloudLoginEmailInput.value.trim();
+    setHint(cloudLoginStatus, 'Sending password reset link...');
+    try {
+      const res = await window.OtpVerifier.resetFirebasePassword(rawEmail);
+      setHint(cloudLoginStatus, `Password reset link sent to ${res.email}. Check Inbox or Spam.`, 'ok');
+      showToast('Reset link sent to Gmail!');
+    } catch (err) {
+      setHint(cloudLoginStatus, err.message || 'Could not send reset email.', 'err');
+      showToast(err.message || 'Reset failed');
+    }
+  });
+
+  resendVerifyBtn?.addEventListener('click', async () => {
+    if (!window.OtpVerifier?.sendFirebaseVerificationEmail) return;
+    resendVerifyBtn.disabled = true;
+    try {
+      const res = await window.OtpVerifier.sendFirebaseVerificationEmail();
+      if (res.alreadyVerified) {
+        currentSession.emailVerified = true;
+        storageSet(SESSION_KEY, JSON.stringify(currentSession));
+        unlockWebsite(currentSession);
+        showToast('Your Gmail is already verified!');
+      } else {
+        showToast(`Verification link sent to ${res.email} (check Inbox/Spam)`);
+      }
+    } catch (err) {
+      showToast(err.message || 'Could not send verification email');
+    } finally {
+      resendVerifyBtn.disabled = false;
+    }
+  });
+
+  refreshVerifyBtn?.addEventListener('click', async () => {
+    if (!window.OtpVerifier?.reloadFirebaseVerification) return;
+    refreshVerifyBtn.disabled = true;
+    try {
+      const res = await window.OtpVerifier.reloadFirebaseVerification();
+      if (res.emailVerified && currentSession) {
+        currentSession.emailVerified = true;
+        storageSet(SESSION_KEY, JSON.stringify(currentSession));
+        unlockWebsite(currentSession);
+        showToast('Gmail verified ✓');
+      } else {
+        showToast('Not verified yet — tap the link in your Gmail Inbox/Spam first.');
+      }
+    } catch {
+      showToast('Could not check verification status');
+    } finally {
+      refreshVerifyBtn.disabled = false;
+    }
+  });
 
   // Create High-Security Account
   secRegisterForm?.addEventListener('submit', async (event) => {

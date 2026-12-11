@@ -12,7 +12,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="style.css?v=20261211-12" />
+  <link rel="stylesheet" href="style.css?v=20261211-13" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -64,15 +64,76 @@
           <p class="otp-hint" id="googleStatusLine" hidden></p>
         </div>
 
-        <div class="login-divider"><span>OR USE HIGH-SECURITY MOBILE LOGIN</span></div>
+        <div class="login-divider"><span>OR USE CLOUD / DEVICE SECURITY</span></div>
 
         <div class="login-tabs" role="tablist" aria-label="Security login mode">
-          <button type="button" class="login-tab active" data-sec-tab="register" role="tab" aria-selected="true">Create Secure Account</button>
-          <button type="button" class="login-tab" data-sec-tab="login" role="tab" aria-selected="false">Secure Login</button>
+          <button type="button" class="login-tab active" data-sec-tab="cloud-register" role="tab" aria-selected="true">Cloud Sign Up</button>
+          <button type="button" class="login-tab" data-sec-tab="cloud-login" role="tab" aria-selected="false">Cloud Login</button>
+          <button type="button" class="login-tab" data-sec-tab="register" role="tab" aria-selected="false">Device Account</button>
+          <button type="button" class="login-tab" data-sec-tab="login" role="tab" aria-selected="false">Device Unlock</button>
         </div>
 
-        <!-- Create High-Security Account -->
-        <form id="secRegisterForm" novalidate>
+        <!-- Firebase Cloud Sign Up + Gmail Verification Link -->
+        <form id="cloudRegisterForm" novalidate>
+          <div class="form-row">
+            <label for="cloudRegName">Your Full Name</label>
+            <input type="text" id="cloudRegName" placeholder="Enter your full name" required />
+          </div>
+
+          <div class="form-row">
+            <label for="cloudRegEmail">Your Gmail / Email</label>
+            <input type="email" id="cloudRegEmail" placeholder="yourname@gmail.com" required />
+          </div>
+
+          <div class="form-row">
+            <div class="pw-label-row">
+              <label for="cloudRegPassword">Create Strong Password</label>
+              <span class="pw-strength-label" id="cloudPwStrengthLabel">Too Weak</span>
+            </div>
+            <div class="otp-input-group">
+              <input type="password" id="cloudRegPassword" autocomplete="new-password" placeholder="8+ chars (Aa1@)" required />
+              <button type="button" class="btn btn-secondary btn-sm" id="cloudRegToggleBtn">Show</button>
+            </div>
+            <div class="pw-meter-track" aria-hidden="true">
+              <div class="pw-meter-fill" id="cloudPwMeterFill"></div>
+            </div>
+            <div class="pw-rules" aria-live="polite">
+              <span class="pw-rule" id="cloudRuleLen">8+ chars</span>
+              <span class="pw-rule" id="cloudRuleUpper">A-Z &amp; a-z</span>
+              <span class="pw-rule" id="cloudRuleNumber">0-9</span>
+              <span class="pw-rule" id="cloudRuleSymbol">@#$!</span>
+            </div>
+          </div>
+
+          <p class="otp-hint" id="cloudRegStatus">Creates a Firebase Cloud account and sends a Gmail verification link.</p>
+
+          <button type="submit" class="btn btn-primary btn-full" id="cloudRegBtn">Create Cloud Account →</button>
+        </form>
+
+        <!-- Firebase Cloud Login + Password Reset -->
+        <form id="cloudLoginForm" hidden novalidate>
+          <div class="form-row">
+            <label for="cloudLoginEmail">Your Gmail / Email</label>
+            <input type="email" id="cloudLoginEmail" placeholder="yourname@gmail.com" required />
+          </div>
+
+          <div class="form-row">
+            <div class="pw-label-row">
+              <label for="cloudLoginPassword">Cloud Password</label>
+              <button type="button" class="btn-link" id="forgotPwBtn">Forgot Password?</button>
+            </div>
+            <div class="otp-input-group">
+              <input type="password" id="cloudLoginPassword" autocomplete="current-password" placeholder="Enter your password" required />
+              <button type="button" class="btn btn-secondary btn-sm" id="cloudLoginToggleBtn">Show</button>
+            </div>
+            <p class="otp-hint" id="cloudLoginStatus">Verified on Google Firebase Auth servers with JWT session protection.</p>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-full" id="cloudLoginBtn">Login to Cloud Portal →</button>
+        </form>
+
+        <!-- Create High-Security Device Account -->
+        <form id="secRegisterForm" hidden novalidate>
           <div class="form-row">
             <label for="secRegName">Your Full Name</label>
             <input type="text" id="secRegName" placeholder="Enter your full name" required />
@@ -681,6 +742,8 @@
             <p id="secAccountSummary">PBKDF2-210K Encrypted • 5-Attempt Anti-Hack Lock • 15m Auto-Lock</p>
           </div>
           <div class="security-strip-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="resendVerifyBtn" hidden>Send Gmail Verification</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="refreshVerifyBtn" hidden>I Verified</button>
             <button type="button" class="btn btn-secondary btn-sm" id="enableBiometricBtn" hidden>Enable Fingerprint / Face Lock</button>
             <button type="button" class="btn btn-secondary btn-sm" id="lockNowBtn">Lock Now</button>
           </div>
@@ -987,8 +1050,8 @@
   <!-- Toast notification -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="firebase-config.js?v=20261211-12"></script>
-  <script src="otp-auth.js?v=20261211-12"></script>
-  <script src="script.js?v=20261211-12"></script>
+  <script src="firebase-config.js?v=20261211-13"></script>
+  <script src="otp-auth.js?v=20261211-13"></script>
+  <script src="script.js?v=20261211-13"></script>
 </body>
 </html>

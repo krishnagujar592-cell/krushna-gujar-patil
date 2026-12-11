@@ -273,6 +273,139 @@
     }
   }
 
+  function formatFirebaseAuthError(err) {
+    const code = err?.code || '';
+    if (code === 'auth/email-already-in-use') {
+      return 'This Gmail already has a Cloud account. Switch to "Cloud Login".';
+    }
+    if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+      return 'Incorrect Gmail or password. Try again or tap "Forgot Password?".';
+    }
+    if (code === 'auth/weak-password') {
+      return 'Password is too weak. Use 8+ chars with A-Z, a-z, 0-9, and @#$!.';
+    }
+    if (code === 'auth/invalid-email') {
+      return 'Please enter a valid Gmail or email address.';
+    }
+    if (code === 'auth/too-many-requests') {
+      return 'Too many attempts. Firebase temporarily locked requests — try again later.';
+    }
+    if (code === 'auth/unauthorized-domain') {
+      return `Add "${window.location.hostname}" to Firebase Console -> Authentication -> Settings -> Authorized domains.`;
+    }
+    return err?.message || 'Firebase authentication failed.';
+  }
+
+  async function signUpFirebaseEmail(rawName, rawEmail, password) {
+    if (!hasRealFirebaseConfig()) {
+      throw new Error('Firebase config is missing in firebase-config.js.');
+    }
+    const name = String(rawName || '').trim();
+    const email = normalizeEmail(rawEmail);
+    const strength = evaluatePasswordStrength(password);
+
+    if (!name) throw new Error('Please enter your full name.');
+    if (!email) throw new Error('Please enter a valid Gmail or email address.');
+    if (!strength.valid) {
+      throw new Error('Password must be 8+ chars with uppercase (A-Z), lowercase (a-z), number (0-9), and symbol (@#$!).');
+    }
+
+    const { auth, mod } = await ensureFirebaseAuth();
+    try {
+      const cred = await mod.createUserWithEmailAndPassword(auth, email, password);
+      const user = cred.user;
+      if (mod.updateProfile) {
+        await mod.updateProfile(user, { displayName: name }).catch(() => {});
+      }
+      let verificationSent = false;
+      if (mod.sendEmailVerification) {
+        await mod.sendEmailVerification(user).then(() => { verificationSent = true; }).catch(() => {});
+      }
+      const firebaseIdToken = await user.getIdToken();
+      return {
+        ok: true,
+        mode: 'firebase-email',
+        uid: user.uid,
+        name,
+        email: (user.email || email).toLowerCase(),
+        emailVerified: Boolean(user.emailVerified),
+        verificationSent,
+        firebaseIdToken
+      };
+    } catch (err) {
+      throw new Error(formatFirebaseAuthError(err));
+    }
+  }
+
+  async function signInFirebaseEmail(rawEmail, password) {
+    if (!hasRealFirebaseConfig()) {
+      throw new Error('Firebase config is missing in firebase-config.js.');
+    }
+    const email = normalizeEmail(rawEmail);
+    if (!email) throw new Error('Please enter a valid Gmail or email address.');
+    if (typeof password !== 'string' || !password) {
+      throw new Error('Please enter your password.');
+    }
+
+    const { auth, mod } = await ensureFirebaseAuth();
+    try {
+      const cred = await mod.signInWithEmailAndPassword(auth, email, password);
+      const user = cred.user;
+      const firebaseIdToken = await user.getIdToken();
+      return {
+        ok: true,
+        mode: 'firebase-email',
+        uid: user.uid,
+        name: user.displayName || email.split('@')[0],
+        email: (user.email || email).toLowerCase(),
+        emailVerified: Boolean(user.emailVerified),
+        firebaseIdToken
+      };
+    } catch (err) {
+      throw new Error(formatFirebaseAuthError(err));
+    }
+  }
+
+  async function sendFirebaseVerificationEmail() {
+    const { auth, mod } = await ensureFirebaseAuth();
+    const user = auth.currentUser;
+    if (!user) throw new Error('Please log in with your Cloud Gmail account first.');
+    if (user.emailVerified) return { ok: true, alreadyVerified: true };
+    try {
+      await mod.sendEmailVerification(user);
+      return { ok: true, email: (user.email || '').toLowerCase() };
+    } catch (err) {
+      throw new Error(formatFirebaseAuthError(err));
+    }
+  }
+
+  async function reloadFirebaseVerification() {
+    const { auth } = await ensureFirebaseAuth();
+    const user = auth.currentUser;
+    if (!user) return { ok: false, emailVerified: false };
+    await user.reload();
+    return {
+      ok: true,
+      emailVerified: Boolean(user.emailVerified),
+      email: (user.email || '').toLowerCase()
+    };
+  }
+
+  async function resetFirebasePassword(rawEmail) {
+    if (!hasRealFirebaseConfig()) {
+      throw new Error('Firebase config is missing in firebase-config.js.');
+    }
+    const email = normalizeEmail(rawEmail);
+    if (!email) throw new Error('Enter your registered Gmail address first to reset password.');
+    const { auth, mod } = await ensureFirebaseAuth();
+    try {
+      await mod.sendPasswordResetEmail(auth, email);
+      return { ok: true, email };
+    } catch (err) {
+      throw new Error(formatFirebaseAuthError(err));
+    }
+  }
+
   async function sendEmailOtp(rawEmail) {
     const email = normalizeEmail(rawEmail);
     if (!email) {
@@ -1028,6 +1161,11 @@
     signInWithGmail,
     checkGmailRedirectResult,
     signOutGmail,
+    signUpFirebaseEmail,
+    signInFirebaseEmail,
+    sendFirebaseVerificationEmail,
+    reloadFirebaseVerification,
+    resetFirebasePassword,
     sendEmailOtp,
     verifyEmailOtp,
     registerWithPassword,
