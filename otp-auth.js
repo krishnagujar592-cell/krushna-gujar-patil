@@ -221,21 +221,56 @@
     const provider = new mod.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
 
-    const result = await mod.signInWithPopup(auth, provider);
-    const user = result.user;
-    const firebaseIdToken = await user.getIdToken();
-    return {
-      ok: true,
-      mode: 'google-gmail',
-      name: user.displayName || '',
-      email: (user.email || '').toLowerCase(),
-      firebaseIdToken
-    };
+    try {
+      const result = await mod.signInWithPopup(auth, provider);
+      const user = result.user;
+      const firebaseIdToken = await user.getIdToken();
+      return {
+        ok: true,
+        mode: 'google-gmail',
+        uid: user.uid,
+        name: user.displayName || '',
+        email: (user.email || '').toLowerCase(),
+        firebaseIdToken
+      };
+    } catch (err) {
+      if (err?.code === 'auth/popup-blocked' || err?.code === 'auth/operation-not-supported-in-this-environment') {
+        await mod.signInWithRedirect(auth, provider);
+        return { ok: false, redirected: true };
+      }
+      throw err;
+    }
+  }
+
+  async function checkGmailRedirectResult() {
+    if (!hasRealFirebaseConfig()) return null;
+    try {
+      const { auth, mod } = await ensureFirebaseAuth();
+      const result = await mod.getRedirectResult(auth);
+      if (!result || !result.user) return null;
+      const user = result.user;
+      const firebaseIdToken = await user.getIdToken();
+      return {
+        ok: true,
+        mode: 'google-gmail',
+        uid: user.uid,
+        name: user.displayName || '',
+        email: (user.email || '').toLowerCase(),
+        firebaseIdToken
+      };
+    } catch {
+      return null;
+    }
   }
 
   async function signOutGmail() {
-    if (!firebaseAuth || !firebaseAuthMod) return;
-    await firebaseAuthMod.signOut(firebaseAuth);
+    if (!hasRealFirebaseConfig()) return;
+    try {
+      const { auth, mod } = await ensureFirebaseAuth();
+      await mod.signOut(auth);
+    } catch {
+      // Ignore signOut cleanup errors
+    }
   }
 
   async function sendEmailOtp(rawEmail) {
@@ -991,6 +1026,7 @@
     getAssistantServerUrl,
     getActiveModeLabel,
     signInWithGmail,
+    checkGmailRedirectResult,
     signOutGmail,
     sendEmailOtp,
     verifyEmailOtp,

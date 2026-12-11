@@ -41,6 +41,8 @@
   const secAccountSummary = document.getElementById('secAccountSummary');
   const enableBiometricBtn = document.getElementById('enableBiometricBtn');
   const lockNowBtn = document.getElementById('lockNowBtn');
+  const googleSignInBtn = document.getElementById('googleSignInBtn');
+  const googleStatusLine = document.getElementById('googleStatusLine');
 
   const accountAvatar = document.getElementById('accountAvatar');
   const accountEmailText = document.getElementById('accountEmailText');
@@ -650,7 +652,7 @@
   function unlockWebsite(session) {
     const normalizedSession = {
       ...session,
-      accountKey: session.accountKey || session.phone
+      accountKey: session.accountKey || session.email || session.phone
     };
     currentSession = normalizedSession;
     storageSet(SESSION_KEY, JSON.stringify(normalizedSession));
@@ -658,17 +660,21 @@
     if (loginGate) loginGate.hidden = true;
     if (siteShell) siteShell.hidden = false;
 
-    const displayHandle = normalizedSession.phone || normalizedSession.name;
+    const displayHandle = normalizedSession.email || normalizedSession.phone || normalizedSession.name;
     if (accountAvatar) accountAvatar.textContent = (normalizedSession.name || displayHandle || 'U')[0].toUpperCase();
     if (accountEmailText) accountEmailText.textContent = displayHandle;
 
     if (senderNameInput && !senderNameInput.value.trim()) senderNameInput.value = normalizedSession.name || '';
+    if (senderEmailInput && normalizedSession.email && !senderEmailInput.value.trim()) {
+      senderEmailInput.value = normalizedSession.email;
+    }
     if (senderPhoneInput && normalizedSession.phone && !senderPhoneInput.value.trim()) {
       senderPhoneInput.value = normalizedSession.phone;
     }
 
+    const isGoogle = normalizedSession.authMode === 'google-gmail';
     if (otpModeBadge) {
-      otpModeBadge.textContent = '✓ Security Verified';
+      otpModeBadge.textContent = isGoogle ? '✓ Google Verified' : '✓ Security Verified';
       otpModeBadge.classList.add('verified');
     }
     if (submitContactBtn) {
@@ -676,15 +682,22 @@
       submitContactBtn.textContent = 'Send Verified Message';
     }
 
-    const secInfo = window.OtpVerifier?.getAccountSecurityInfo?.(normalizedSession.phone);
-    const bioActive = Boolean(secInfo?.hasBiometric || normalizedSession.hasBiometric);
-    if (secAccountSummary) {
-      const blocked = Number(secInfo?.blockedCount || 0);
-      secAccountSummary.textContent = `PBKDF2-210K Encrypted • 15m Auto-Lock • Fingerprint/Face: ${bioActive ? 'Active' : 'Not set'} • Lockouts triggered: ${blocked}`;
-    }
-    if (enableBiometricBtn) {
-      const bioSupported = Boolean(window.OtpVerifier?.isBiometricSupported?.());
-      enableBiometricBtn.hidden = !bioSupported || bioActive;
+    if (isGoogle) {
+      if (secAccountSummary) {
+        secAccountSummary.textContent = `Google Sign-In Verified (${normalizedSession.email}) • 15m Auto-Lock Active`;
+      }
+      if (enableBiometricBtn) enableBiometricBtn.hidden = true;
+    } else {
+      const secInfo = window.OtpVerifier?.getAccountSecurityInfo?.(normalizedSession.phone);
+      const bioActive = Boolean(secInfo?.hasBiometric || normalizedSession.hasBiometric);
+      if (secAccountSummary) {
+        const blocked = Number(secInfo?.blockedCount || 0);
+        secAccountSummary.textContent = `PBKDF2-210K Encrypted • 15m Auto-Lock • Fingerprint/Face: ${bioActive ? 'Active' : 'Not set'} • Lockouts triggered: ${blocked}`;
+      }
+      if (enableBiometricBtn) {
+        const bioSupported = Boolean(window.OtpVerifier?.isBiometricSupported?.());
+        enableBiometricBtn.hidden = !bioSupported || bioActive;
+      }
     }
 
     startIdleWatcher();
@@ -761,8 +774,13 @@
     currentSession = null;
     stopIdleWatcher();
     storageRemove(SESSION_KEY);
+    window.OtpVerifier?.signOutGmail?.();
     if (siteShell) siteShell.hidden = true;
     if (loginGate) loginGate.hidden = false;
+    if (googleStatusLine) {
+      googleStatusLine.hidden = true;
+      googleStatusLine.textContent = '';
+    }
     if (secRegPasswordInput) secRegPasswordInput.value = '';
     if (secLoginPasswordInput) secLoginPasswordInput.value = '';
     if (senderNameInput) senderNameInput.value = '';
@@ -904,6 +922,45 @@
     }
   });
 
+  // Firebase Google Sign-In
+  googleSignInBtn?.addEventListener('click', async () => {
+    if (!window.OtpVerifier?.signInWithGmail) return;
+    googleSignInBtn.disabled = true;
+    if (googleStatusLine) {
+      googleStatusLine.hidden = false;
+      setHint(googleStatusLine, 'Connecting to Google Sign-In...');
+    }
+
+    try {
+      const result = await window.OtpVerifier.signInWithGmail();
+      if (result?.redirected) return;
+      showToast(`Signed in as ${result.email}`);
+      unlockWebsite({
+        name: result.name || result.email.split('@')[0],
+        email: result.email,
+        uid: result.uid,
+        authMode: 'google-gmail',
+        expiresAt: Date.now() + AUTO_LOCK_MS,
+        loggedInAt: new Date().toISOString()
+      });
+    } catch (err) {
+      const code = err?.code || '';
+      let msg = err?.message || 'Google Sign-In failed.';
+      if (code === 'auth/unauthorized-domain') {
+        msg = `Add "${window.location.hostname}" to Firebase Console -> Authentication -> Settings -> Authorized domains.`;
+      } else if (code === 'auth/popup-closed-by-user') {
+        msg = 'Google Sign-In popup was closed. Please try again.';
+      }
+      if (googleStatusLine) {
+        googleStatusLine.hidden = false;
+        setHint(googleStatusLine, msg, 'err');
+      }
+      showToast('Google Sign-In unavailable');
+    } finally {
+      googleSignInBtn.disabled = false;
+    }
+  });
+
   logoutBtn?.addEventListener('click', () => {
     lockWebsite('Portal locked cleanly.');
     showToast('Portal locked & logged out');
@@ -920,22 +977,22 @@
 
     const name = senderNameInput?.value.trim() || '';
     const phone = senderPhoneInput?.value.trim() || currentSession?.phone || '';
-    const email = senderEmailInput?.value.trim() || '';
+    const email = senderEmailInput?.value.trim() || currentSession?.email || '';
     const type = projectTypeSelect?.value || 'Project Inquiry';
     const message = messageBodyInput?.value.trim() || '';
 
     formFeedback.replaceChildren();
     formFeedback.className = 'form-feedback';
 
-    if (!name || !phone || !message) {
+    if (!name || (!phone && !email) || !message) {
       formFeedback.classList.add('err');
-      formFeedback.textContent = 'Please enter your name, WhatsApp number, and project details.';
+      formFeedback.textContent = 'Please enter your name, phone or email, and project details.';
       return;
     }
 
-    const subject = encodeURIComponent(`[Portfolio - WhatsApp Verified] ${type} — ${name}`);
+    const subject = encodeURIComponent(`[Portfolio - Verified Inquiry] ${type} — ${name}`);
     const body = encodeURIComponent(
-      `Hi Krushna,\n\nName: ${name}\nWhatsApp Number: ${phone}\nEmail: ${email || 'Not provided'}\nProject Type: ${type}\n\nDetails:\n${message}`
+      `Hi Krushna,\n\nName: ${name}\nPhone: ${phone || 'Not provided'}\nEmail: ${email || 'Not provided'}\nProject Type: ${type}\n\nDetails:\n${message}`
     );
     const mailtoHref = `mailto:krushnagujar55@gmail.com?subject=${subject}&body=${body}`;
 
@@ -946,8 +1003,9 @@
     const box = document.createElement('div');
     box.className = 'mailto-box';
 
+    const contactHandle = phone || email;
     const waText = encodeURIComponent(
-      `Hi Krushna, I'm ${name} (${phone}${email ? `, ${email}` : ''}). Project: ${type}. ${message}`
+      `Hi Krushna, I'm ${name} (${contactHandle}). Project: ${type}. ${message}`
     );
     const waLink = document.createElement('a');
     waLink.href = `https://wa.me/919673911067?text=${waText}`;
@@ -1000,20 +1058,39 @@
     }
   }
 
-  // Boot: restore existing active session (within 15-min auto-lock window) or show Login Gate
-  try {
-    const rawSession = storageGet(SESSION_KEY);
-    if (rawSession) {
-      const parsed = JSON.parse(rawSession);
-      const notExpired = !parsed.expiresAt || Date.now() < Number(parsed.expiresAt);
-      if (parsed && parsed.phone && parsed.name && notExpired) {
-        parsed.expiresAt = Date.now() + AUTO_LOCK_MS;
-        unlockWebsite(parsed);
+  // Boot: handle Google Sign-In redirect callback, active session, or Login Gate
+  (async () => {
+    try {
+      const redirectResult = await window.OtpVerifier?.checkGmailRedirectResult?.();
+      if (redirectResult?.ok && redirectResult.email) {
+        unlockWebsite({
+          name: redirectResult.name || redirectResult.email.split('@')[0],
+          email: redirectResult.email,
+          uid: redirectResult.uid,
+          authMode: 'google-gmail',
+          expiresAt: Date.now() + AUTO_LOCK_MS,
+          loggedInAt: new Date().toISOString()
+        });
         return;
       }
+    } catch {
+      // Fall back to session check
     }
-  } catch {
-    storageRemove(SESSION_KEY);
-  }
-  lockWebsite();
+
+    try {
+      const rawSession = storageGet(SESSION_KEY);
+      if (rawSession) {
+        const parsed = JSON.parse(rawSession);
+        const notExpired = !parsed.expiresAt || Date.now() < Number(parsed.expiresAt);
+        if (parsed && (parsed.email || parsed.phone) && parsed.name && notExpired) {
+          parsed.expiresAt = Date.now() + AUTO_LOCK_MS;
+          unlockWebsite(parsed);
+          return;
+        }
+      }
+    } catch {
+      storageRemove(SESSION_KEY);
+    }
+    lockWebsite();
+  })();
 })();

@@ -13,11 +13,11 @@ window.APP_OTP_CONFIG = {
   otpServerUrl: '',
 
   firebaseConfig: {
-    apiKey: 'PASTE_YOUR_FIREBASE_API_KEY',
-    authDomain: 'PASTE_YOUR_PROJECT.firebaseapp.com',
-    projectId: 'PASTE_YOUR_PROJECT_ID',
-    storageBucket: 'PASTE_YOUR_PROJECT.firebasestorage.app',
-    messagingSenderId: 'PASTE_YOUR_MESSAGING_SENDER_ID',
-    appId: 'PASTE_YOUR_APP_ID'
+    apiKey: 'AIzaSyCDh2G_rcF4bLW9fs_qxDVVKmUTpbFqYcI',
+    authDomain: 'krushnaportfolio-262e0.firebaseapp.com',
+    projectId: 'krushnaportfolio-262e0',
+    storageBucket: 'krushnaportfolio-262e0.firebasestorage.app',
+    messagingSenderId: '306882816328',
+    appId: '1:306882816328:web:35ebd2772b37d03541ab7d'
   }
 };

@@ -1,0 +1,16 @@
+{
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Krushna Portfolio",
+        "supportEmail": "gujarpatil3333@gmail.com",
+        "authorizedRedirectUris": [
+          "https://krushnaportfolio-262e0.firebaseapp.com/__/auth/handler",
+          "https://krishnagujar592-cell.github.io/krushna-gujar-patil/",
+          "http://localhost:3000"
+        ]
+      }
+    }
+  }
+}

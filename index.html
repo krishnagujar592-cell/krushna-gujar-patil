@@ -12,7 +12,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="style.css?v=20261211-11" />
+  <link rel="stylesheet" href="style.css?v=20261211-12" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -48,8 +48,23 @@
         </div>
 
         <p class="login-subtitle">
-          Protected with <strong>210K PBKDF2 Encryption</strong>, <strong>Fingerprint / Face Lock</strong>, <strong>5-Attempt Lockout</strong>, and <strong>15m Auto-Lock</strong>.
+          Sign in with <strong>Google</strong> or use <strong>High-Security Mobile Login</strong> (210K PBKDF2, Biometric Lock &amp; 15m Auto-Lock).
         </p>
+
+        <div class="google-auth-wrap" id="googleAuthWrap">
+          <button type="button" class="btn google-signin-btn btn-full" id="googleSignInBtn">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45c-.28 1.48-1.12 2.74-2.38 3.58v2.98h3.85c2.25-2.07 3.57-5.13 3.57-8.59z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.9l-3.85-2.98c-1.07.72-2.44 1.15-4.1 1.15-3.15 0-5.82-2.13-6.77-4.99H1.25v3.08C3.22 21.29 7.29 24 12 24z"/>
+              <path fill="#FBBC05" d="M5.23 14.28A7.18 7.18 0 0 1 4.86 12c0-.79.14-1.56.37-2.28V6.64H1.25A11.98 11.98 0 0 0 0 12c0 1.94.46 3.77 1.25 5.36l3.98-3.08z"/>
+              <path fill="#EA4335" d="M12 4.73c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0 7.29 0 3.22 2.71 1.25 6.64l3.98 3.08c.95-2.86 3.62-4.99 6.77-4.99z"/>
+            </svg>
+            <span>Continue with Google</span>
+          </button>
+          <p class="otp-hint" id="googleStatusLine" hidden></p>
+        </div>
+
+        <div class="login-divider"><span>OR USE HIGH-SECURITY MOBILE LOGIN</span></div>
 
         <div class="login-tabs" role="tablist" aria-label="Security login mode">
           <button type="button" class="login-tab active" data-sec-tab="register" role="tab" aria-selected="true">Create Secure Account</button>
@@ -972,8 +987,8 @@
   <!-- Toast notification -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="firebase-config.js?v=20261211-11"></script>
-  <script src="otp-auth.js?v=20261211-11"></script>
-  <script src="script.js?v=20261211-11"></script>
+  <script src="firebase-config.js?v=20261211-12"></script>
+  <script src="otp-auth.js?v=20261211-12"></script>
+  <script src="script.js?v=20261211-12"></script>
 </body>
 </html>
