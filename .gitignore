@@ -2,4 +2,8 @@ node_modules/
 server/node_modules/
 server/.env
 server/submissions.json
+functions/node_modules/
+functions/.env
+functions/.env.*
+.firebase/
 .DS_Store

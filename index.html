@@ -12,13 +12,13 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="style.css?v=20261211-14" />
+  <link rel="stylesheet" href="style.css?v=20261211-15" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <!-- Full-Screen WhatsApp OTP Login Gate (shown first before accessing website) -->
-  <section class="login-gate" id="loginGate" aria-label="Customer WhatsApp OTP Login">
+  <!-- Full-Screen Customer Auth Gate (shown first before accessing website) -->
+  <section class="login-gate" id="loginGate" aria-label="Customer Firebase Login">
     <div class="hero-glow" aria-hidden="true"></div>
     <div class="login-topbar container">
       <div class="brand">
@@ -48,7 +48,7 @@
         </div>
 
         <p class="login-subtitle">
-          Sign in with <strong>Google</strong> or <strong>Firebase Gmail Verification</strong> to unlock the full website, save projects, and use the Cost Estimator.
+          Sign in with <strong>Google</strong>, <strong>6-Digit Gmail OTP</strong>, <strong>Passwordless Gmail Link</strong>, or <strong>Firebase Cloud Account</strong> to unlock the full website.
         </p>
 
         <div class="google-auth-wrap" id="googleAuthWrap">
@@ -64,14 +64,16 @@
           <p class="otp-hint" id="googleStatusLine" hidden></p>
         </div>
 
-        <div class="login-divider"><span>OR USE FIREBASE GMAIL VERIFICATION</span></div>
+        <div class="login-divider"><span>OR CHOOSE FREE GMAIL METHOD</span></div>
 
-        <div class="login-tabs" role="tablist" aria-label="Firebase login mode">
-          <button type="button" class="login-tab active" data-sec-tab="cloud-register" role="tab" aria-selected="true">Create Gmail Account</button>
-          <button type="button" class="login-tab" data-sec-tab="cloud-login" role="tab" aria-selected="false">Gmail Login</button>
+        <div class="login-tabs" role="tablist" aria-label="Customer login mode">
+          <button type="button" class="login-tab active" data-sec-tab="cloud-register" role="tab" aria-selected="true">Create Account</button>
+          <button type="button" class="login-tab" data-sec-tab="cloud-login" role="tab" aria-selected="false">Cloud Login</button>
+          <button type="button" class="login-tab" data-sec-tab="email-link" role="tab" aria-selected="false">Gmail Link (No PW)</button>
+          <button type="button" class="login-tab" data-sec-tab="gmail-otp" role="tab" aria-selected="false">6-Digit OTP Server</button>
         </div>
 
-        <!-- Firebase Cloud Sign Up + Gmail Verification Link -->
+        <!-- Option A1: Firebase Cloud Sign Up + Gmail Verification Link -->
         <form id="cloudRegisterForm" novalidate>
           <div class="form-row">
             <label for="cloudRegName">Your Full Name</label>
@@ -108,7 +110,7 @@
           <button type="submit" class="btn btn-primary btn-full" id="cloudRegBtn">Create Cloud Account →</button>
         </form>
 
-        <!-- Firebase Cloud Login + Password Reset -->
+        <!-- Option A2: Firebase Cloud Login + Password Reset -->
         <form id="cloudLoginForm" hidden novalidate>
           <div class="form-row">
             <label for="cloudLoginEmail">Your Gmail / Email</label>
@@ -130,10 +132,58 @@
           <button type="submit" class="btn btn-primary btn-full" id="cloudLoginBtn">Login to Cloud Portal →</button>
         </form>
 
+        <!-- Option A3: Firebase Passwordless Gmail Login Link -->
+        <form id="emailLinkForm" hidden novalidate>
+          <div class="form-row">
+            <label for="linkName">Your Full Name</label>
+            <input type="text" id="linkName" placeholder="Enter your full name" required />
+          </div>
+
+          <div class="form-row">
+            <label for="linkEmail">Your Gmail / Email</label>
+            <input type="email" id="linkEmail" placeholder="yourname@gmail.com" required />
+          </div>
+
+          <p class="otp-hint" id="emailLinkStatus">Sends a 1-tap passwordless sign-in link to your Gmail (free Firebase Auth).</p>
+
+          <button type="submit" class="btn btn-primary btn-full" id="emailLinkBtn">Send Gmail Login Link →</button>
+        </form>
+
+        <!-- Option B: Free Render / Node.js 6-Digit Gmail OTP Server -->
+        <form id="gmailOtpForm" hidden novalidate>
+          <div class="form-row">
+            <label for="otpName">Your Full Name</label>
+            <input type="text" id="otpName" placeholder="Enter your full name" required />
+          </div>
+
+          <div class="form-row">
+            <label for="otpEmail">Your Gmail / Email</label>
+            <div class="otp-input-group">
+              <input type="email" id="otpEmail" placeholder="yourname@gmail.com" required />
+              <button type="button" class="btn btn-secondary btn-sm" id="sendOtpBtn">Send OTP</button>
+            </div>
+            <p class="otp-hint" id="otpStatusLine">Sends a 6-digit OTP straight to your Gmail via free Render Node OTP Server.</p>
+          </div>
+
+          <div class="form-row" id="otpCodeRow" hidden>
+            <label for="otpCode">Enter 6-Digit Gmail OTP</label>
+            <input
+              type="text"
+              id="otpCode"
+              inputmode="numeric"
+              maxlength="6"
+              pattern="[0-9]{6}"
+              placeholder="6-digit code (e.g. 482910)"
+            />
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-full" id="verifyOtpBtn" disabled>Verify 6-Digit OTP &amp; Unlock →</button>
+        </form>
+
         <div class="login-perks">
           <span>✓ Google Sign-In</span>
-          <span>✓ Firebase Cloud</span>
-          <span>✓ Gmail Verify Link</span>
+          <span>✓ Gmail Link</span>
+          <span>✓ 6-Digit OTP Server</span>
           <span>✓ 15m Auto-Lock</span>
         </div>
 
@@ -979,8 +1029,8 @@
   <!-- Toast notification -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="firebase-config.js?v=20261211-14"></script>
-  <script src="otp-auth.js?v=20261211-14"></script>
-  <script src="script.js?v=20261211-14"></script>
+  <script src="firebase-config.js?v=20261211-15"></script>
+  <script src="otp-auth.js?v=20261211-15"></script>
+  <script src="script.js?v=20261211-15"></script>
 </body>
 </html>

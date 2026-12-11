@@ -52,8 +52,34 @@ app.use(
   })
 );
 
-/** In-memory store: email -> { hash, expiresAt, lastSentAt, attempts } */
+/** In-memory store: email -> { hash, nonce, expiresAt, lastSentAt, attempts } */
 const otpStore = new Map();
+const usedOtpNonces = new Set();
+
+function signOtpChallenge(payloadObj) {
+  const payload = Buffer.from(JSON.stringify(payloadObj)).toString('base64url');
+  const sig = crypto.createHmac('sha256', OTP_SECRET).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifyOtpChallengeToken(token) {
+  if (typeof token !== 'string' || !token.includes('.')) return null;
+  const [payload, sig] = token.split('.');
+  if (!payload || !sig) return null;
+  const expectedSig = crypto.createHmac('sha256', OTP_SECRET).update(payload).digest('base64url');
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expectedSig);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function hashChallengeOtp(email, nonce, code) {
+  return crypto.createHmac('sha256', OTP_SECRET).update(`${email}:${nonce}:${code}`).digest('hex');
+}
 
 function normalizeEmail(rawEmail) {
   if (typeof rawEmail !== 'string') return null;
@@ -193,7 +219,8 @@ function escapeHtml(str) {
 }
 
 async function notifyOwnerByEmail(entry) {
-  const ownerEmail = (process.env.GMAIL_USER || 'krushnagujar555@gmail.com').trim();
+  const senderEmail = (process.env.GMAIL_USER || 'krushnagujar555@gmail.com').trim();
+  const ownerEmail = (process.env.OWNER_EMAIL || senderEmail).trim();
   const subject = `[Portfolio Inquiry] ${entry.type} — ${entry.name}`;
   const text = `New verified inquiry on your website:\n\nName: ${entry.name}\nVerified Email: ${entry.email}\nPhone: ${entry.phone || 'Not provided'}\nProject Type: ${entry.type}\nVerified Via: ${entry.verifiedVia}\n\nMessage:\n${entry.message}`;
 
@@ -212,7 +239,7 @@ async function notifyOwnerByEmail(entry) {
   if (!hasGmailCredentials()) return false;
   const transporter = createGmailTransport();
   await transporter.sendMail({
-    from: `"Portfolio Contact" <${ownerEmail}>`,
+    from: `"Portfolio Contact" <${senderEmail}>`,
     to: ownerEmail,
     replyTo: entry.email,
     subject,
@@ -279,13 +306,23 @@ app.post('/api/otp/send', async (req, res) => {
   }
 
   const code = String(crypto.randomInt(100000, 1000000));
-  const hash = hashOtp(email, code);
+  const nonce = crypto.randomBytes(12).toString('hex');
+  const expiresAt = Date.now() + OTP_EXPIRY_MS;
+  const challengeHash = hashChallengeOtp(email, nonce, code);
+  const challengeToken = signOtpChallenge({
+    kind: 'otp-challenge',
+    email,
+    nonce,
+    expiresAt,
+    otpHash: challengeHash
+  });
 
   try {
     const provider = await sendGmailOtp(email, code);
     otpStore.set(email, {
-      hash,
-      expiresAt: Date.now() + OTP_EXPIRY_MS,
+      hash: challengeHash,
+      nonce,
+      expiresAt,
       lastSentAt: Date.now(),
       attempts: 0
     });
@@ -293,6 +330,7 @@ app.post('/api/otp/send', async (req, res) => {
       ok: true,
       provider,
       email,
+      challengeToken,
       message: provider === 'dev-console'
         ? `Local test mode (Gmail App Password not set yet). Test OTP: ${code}`
         : `6-digit OTP sent to ${email}. Check Inbox or Spam.`
@@ -309,31 +347,65 @@ app.post('/api/otp/send', async (req, res) => {
 app.post('/api/otp/verify', (req, res) => {
   const email = normalizeEmail(req.body?.email);
   const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+  const challengeToken = typeof req.body?.challengeToken === 'string' ? req.body.challengeToken.trim() : '';
 
   if (!email || !/^\d{6}$/.test(code)) {
     return res.status(400).json({ ok: false, error: 'Valid email address and 6-digit OTP are required.' });
   }
 
   const record = otpStore.get(email);
-  if (!record) {
-    return res.status(400).json({ ok: false, error: 'No active OTP found. Please request a new OTP.' });
-  }
-  if (Date.now() > record.expiresAt) {
-    otpStore.delete(email);
-    return res.status(400).json({ ok: false, error: 'OTP expired. Please request a new OTP.' });
-  }
-  if (record.attempts >= MAX_VERIFY_ATTEMPTS) {
-    otpStore.delete(email);
-    return res.status(429).json({ ok: false, error: 'Too many wrong attempts. Request a new OTP.' });
+  let verifiedNonce = null;
+
+  if (challengeToken) {
+    const parsed = verifyOtpChallengeToken(challengeToken);
+    if (!parsed || parsed.kind !== 'otp-challenge' || parsed.email !== email) {
+      return res.status(400).json({ ok: false, error: 'Invalid OTP challenge token. Please request a new OTP.' });
+    }
+    if (usedOtpNonces.has(parsed.nonce)) {
+      return res.status(400).json({ ok: false, error: 'This OTP was already used. Please request a new OTP.' });
+    }
+    if (Date.now() > Number(parsed.expiresAt)) {
+      return res.status(400).json({ ok: false, error: 'OTP expired. Please request a new OTP.' });
+    }
+    if (record && record.nonce === parsed.nonce && record.attempts >= MAX_VERIFY_ATTEMPTS) {
+      otpStore.delete(email);
+      return res.status(429).json({ ok: false, error: 'Too many wrong attempts. Request a new OTP.' });
+    }
+    const candidateHash = hashChallengeOtp(email, parsed.nonce, code);
+    const matches = crypto.timingSafeEqual(Buffer.from(candidateHash), Buffer.from(parsed.otpHash));
+    if (!matches) {
+      if (record && record.nonce === parsed.nonce) {
+        record.attempts += 1;
+      }
+      return res.status(401).json({ ok: false, error: 'Incorrect OTP code.' });
+    }
+    verifiedNonce = parsed.nonce;
+  } else {
+    if (!record) {
+      return res.status(400).json({ ok: false, error: 'No active OTP found. Please request a new OTP.' });
+    }
+    if (Date.now() > record.expiresAt) {
+      otpStore.delete(email);
+      return res.status(400).json({ ok: false, error: 'OTP expired. Please request a new OTP.' });
+    }
+    if (record.attempts >= MAX_VERIFY_ATTEMPTS) {
+      otpStore.delete(email);
+      return res.status(429).json({ ok: false, error: 'Too many wrong attempts. Request a new OTP.' });
+    }
+
+    const candidateHash = hashChallengeOtp(email, record.nonce, code);
+    const matches = crypto.timingSafeEqual(Buffer.from(candidateHash), Buffer.from(record.hash));
+    if (!matches) {
+      record.attempts += 1;
+      return res.status(401).json({ ok: false, error: 'Incorrect OTP code.' });
+    }
+    verifiedNonce = record.nonce;
   }
 
-  const candidateHash = hashOtp(email, code);
-  const matches = crypto.timingSafeEqual(Buffer.from(candidateHash), Buffer.from(record.hash));
-  if (!matches) {
-    record.attempts += 1;
-    return res.status(401).json({ ok: false, error: 'Incorrect OTP code.' });
+  if (verifiedNonce) {
+    usedOtpNonces.add(verifiedNonce);
+    if (usedOtpNonces.size > 2000) usedOtpNonces.clear();
   }
-
   otpStore.delete(email);
   const verificationToken = createVerificationToken(email);
   return res.json({ ok: true, email, verificationToken });

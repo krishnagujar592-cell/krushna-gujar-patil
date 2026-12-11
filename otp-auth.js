@@ -11,6 +11,8 @@
   let firebaseAuthMod = null;
   let firebaseAuth = null;
   const emailJsOtpStore = new Map();
+  const serverOtpChallengeMap = new Map();
+  const EMAIL_LINK_STORAGE_KEY = 'kgp_email_link_pending_v1';
 
   function getConfig() {
     return window.APP_OTP_CONFIG || {};
@@ -293,6 +295,9 @@
     if (code === 'auth/unauthorized-domain') {
       return `Add "${window.location.hostname}" to Firebase Console -> Authentication -> Settings -> Authorized domains.`;
     }
+    if (code === 'auth/operation-not-allowed') {
+      return 'Enable "Email link (passwordless sign-in)" inside Firebase Console -> Authentication -> Sign-in method -> Email/Password.';
+    }
     return err?.message || 'Firebase authentication failed.';
   }
 
@@ -406,6 +411,99 @@
     }
   }
 
+  async function sendFirebaseEmailLink(rawName, rawEmail) {
+    if (!hasRealFirebaseConfig()) {
+      throw new Error('Firebase config is missing in firebase-config.js.');
+    }
+    const name = String(rawName || '').trim();
+    const email = normalizeEmail(rawEmail);
+    if (!email) throw new Error('Please enter a valid Gmail or email address.');
+
+    const { auth, mod } = await ensureFirebaseAuth();
+    const redirectUrl = `${window.location.origin}${window.location.pathname}`;
+    const actionCodeSettings = {
+      url: redirectUrl,
+      handleCodeInApp: true
+    };
+
+    try {
+      await mod.sendSignInLinkToEmail(auth, email, actionCodeSettings);
+      try {
+        localStorage.setItem(EMAIL_LINK_STORAGE_KEY, JSON.stringify({
+          email,
+          name: name || email.split('@')[0],
+          sentAt: Date.now()
+        }));
+      } catch {
+        // Ignore storage errors
+      }
+      return {
+        ok: true,
+        email,
+        message: `Passwordless login link sent to ${email}. Open Gmail (Inbox or Spam) and tap the link to unlock!`
+      };
+    } catch (err) {
+      throw new Error(formatFirebaseAuthError(err));
+    }
+  }
+
+  async function completeFirebaseEmailLink(rawFallbackEmail = '', rawFallbackName = '') {
+    if (!hasRealFirebaseConfig()) return null;
+    try {
+      const { auth, mod } = await ensureFirebaseAuth();
+      const href = window.location.href;
+      if (!mod.isSignInWithEmailLink(auth, href)) return null;
+
+      let pending = null;
+      try {
+        const raw = localStorage.getItem(EMAIL_LINK_STORAGE_KEY);
+        pending = raw ? JSON.parse(raw) : null;
+      } catch {
+        pending = null;
+      }
+
+      const emailFromPending = normalizeEmail(rawFallbackEmail || pending?.email);
+      if (!emailFromPending) {
+        return {
+          ok: false,
+          needsEmailConfirm: true,
+          error: 'Confirm the Gmail address you entered for the login link and tap Complete Login.'
+        };
+      }
+
+      const result = await mod.signInWithEmailLink(auth, emailFromPending, href);
+      try {
+        localStorage.removeItem(EMAIL_LINK_STORAGE_KEY);
+      } catch {
+        // Ignore cleanup errors
+      }
+      if (window.history?.replaceState) {
+        window.history.replaceState({}, document.title, `${window.location.origin}${window.location.pathname}`);
+      }
+
+      const user = result.user;
+      const name = String(rawFallbackName || '').trim() || pending?.name || user.displayName || emailFromPending.split('@')[0];
+      if (mod.updateProfile && name && !user.displayName) {
+        await mod.updateProfile(user, { displayName: name }).catch(() => {});
+      }
+      const firebaseIdToken = await user.getIdToken();
+      return {
+        ok: true,
+        mode: 'firebase-email-link',
+        uid: user.uid,
+        name,
+        email: (user.email || emailFromPending).toLowerCase(),
+        emailVerified: true,
+        firebaseIdToken
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: formatFirebaseAuthError(err)
+      };
+    }
+  }
+
   async function sendEmailOtp(rawEmail) {
     const email = normalizeEmail(rawEmail);
     if (!email) {
@@ -442,6 +540,9 @@
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) {
           throw new Error(data.error || 'Could not send OTP to Gmail.');
+        }
+        if (data.challengeToken) {
+          serverOtpChallengeMap.set(email, data.challengeToken);
         }
         return {
           ok: true,
@@ -489,21 +590,36 @@
 
     const baseUrl = getServerBaseUrl();
     if ((activeMode === 'server-otp' || !activeMode) && baseUrl) {
+      const challengeToken = serverOtpChallengeMap.get(email) || '';
       const res = await fetch(`${baseUrl}/api/otp/verify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, code: cleanCode })
+        body: JSON.stringify({ email, code: cleanCode, challengeToken })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
         throw new Error(data.error || 'Incorrect OTP code.');
       }
+      serverOtpChallengeMap.delete(email);
+      let firebaseIdToken = null;
+      if (data.firebaseCustomToken && hasRealFirebaseConfig()) {
+        try {
+          const { auth, mod } = await ensureFirebaseAuth();
+          if (mod.signInWithCustomToken) {
+            const cred = await mod.signInWithCustomToken(auth, data.firebaseCustomToken);
+            firebaseIdToken = await cred.user.getIdToken();
+          }
+        } catch {
+          firebaseIdToken = null;
+        }
+      }
       return {
         ok: true,
         mode: 'server-otp',
         email: data.email || email,
+        uid: data.uid || null,
         verificationToken: data.verificationToken,
-        firebaseIdToken: null
+        firebaseIdToken
       };
     }
 
@@ -1166,6 +1282,8 @@
     sendFirebaseVerificationEmail,
     reloadFirebaseVerification,
     resetFirebasePassword,
+    sendFirebaseEmailLink,
+    completeFirebaseEmailLink,
     sendEmailOtp,
     verifyEmailOtp,
     registerWithPassword,

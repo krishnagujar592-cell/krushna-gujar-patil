@@ -11,9 +11,13 @@ services:
       - key: OTP_SECRET
         generateValue: true
       - key: CORS_ORIGIN
-        value: https://krishnagujar592-cell.github.io
+        value: https://krishnagujar592-cell.github.io,http://localhost:3000
       - key: GMAIL_USER
         value: krushnagujar555@gmail.com
+      - key: OWNER_EMAIL
+        value: krushnagujar55@gmail.com
+      - key: FIREBASE_WEB_API_KEY
+        value: AIzaSyCDh2G_rcF4bLW9fs_qxDVVKmUTpbFqYcI
       - key: BREVO_API_KEY
         sync: false
       - key: GMAIL_APP_PASSWORD
