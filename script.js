@@ -15,6 +15,17 @@
 
   const loginGate = document.getElementById('loginGate');
   const siteShell = document.getElementById('siteShell');
+  const registerForm = document.getElementById('registerForm');
+  const regNameInput = document.getElementById('regName');
+  const regEmailInput = document.getElementById('regEmail');
+  const regPasswordInput = document.getElementById('regPassword');
+  const regStatusLine = document.getElementById('regStatusLine');
+  const regSubmitBtn = document.getElementById('regSubmitBtn');
+  const pwLoginForm = document.getElementById('pwLoginForm');
+  const pwEmailInput = document.getElementById('pwEmail');
+  const pwPasswordInput = document.getElementById('pwPassword');
+  const pwStatusLine = document.getElementById('pwStatusLine');
+  const pwSubmitBtn = document.getElementById('pwSubmitBtn');
   const loginForm = document.getElementById('loginForm');
   const loginNameInput = document.getElementById('loginName');
   const loginEmailInput = document.getElementById('loginEmail');
@@ -648,7 +659,7 @@
     };
     if (otpVerifyRow) otpVerifyRow.hidden = true;
     if (otpModeBadge) {
-      otpModeBadge.textContent = '✓ Gmail Verified';
+      otpModeBadge.textContent = mode === 'password' ? '✓ Account Verified' : '✓ Gmail Verified';
       otpModeBadge.classList.add('verified');
     }
     if (submitContactBtn) {
@@ -680,7 +691,7 @@
 
     if (normalizedSession.email) {
       if (senderEmailInput) senderEmailInput.value = normalizedSession.email;
-      applyVerifiedContactState(normalizedSession.email, 'login-verified');
+      applyVerifiedContactState(normalizedSession.email, normalizedSession.authMode || 'login-verified');
     } else {
       authState = {
         verified: false,
@@ -705,6 +716,37 @@
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
+  const loginTabBtns = document.querySelectorAll('[data-login-tab]');
+
+  function setLoginTab(tab) {
+    loginTabBtns.forEach((btn) => {
+      const active = btn.getAttribute('data-login-tab') === tab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    if (registerForm) registerForm.hidden = tab !== 'register';
+    if (pwLoginForm) pwLoginForm.hidden = tab !== 'password';
+    if (loginForm) loginForm.hidden = tab !== 'otp';
+  }
+
+  loginTabBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tab = btn.getAttribute('data-login-tab');
+      if (tab) setLoginTab(tab);
+    });
+  });
+
+  document.querySelectorAll('[data-toggle-pw]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.getAttribute('data-toggle-pw');
+      const input = targetId ? document.getElementById(targetId) : null;
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.textContent = show ? 'Hide' : 'Show';
+    });
+  });
+
   function lockWebsite() {
     currentSession = null;
     storageRemove(SESSION_KEY);
@@ -712,12 +754,84 @@
     if (loginGate) loginGate.hidden = false;
     if (loginOtpRow) loginOtpRow.hidden = true;
     if (loginOtpInput) loginOtpInput.value = '';
+    if (regPasswordInput) regPasswordInput.value = '';
+    if (pwPasswordInput) pwPasswordInput.value = '';
     if (senderNameInput) senderNameInput.value = '';
     if (senderEmailInput) senderEmailInput.value = '';
     if (senderPhoneInput) senderPhoneInput.value = '';
+    setHint(regStatusLine, 'Your saved projects stay linked privately to this Gmail & password.');
+    setHint(pwStatusLine, 'Sign back in to view your saved projects and custom plans.');
     setHint(loginStatusLine, 'We will send a 6-digit verification code to your Gmail.');
+    setLoginTab(window.OtpVerifier?.hasAnyPasswordAccount?.() ? 'password' : 'register');
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
+
+  // Create Gmail + Personal Password Account
+  registerForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!window.OtpVerifier || !regNameInput || !regEmailInput || !regPasswordInput) return;
+
+    const name = regNameInput.value.trim();
+    const rawEmail = regEmailInput.value.trim();
+    const password = regPasswordInput.value;
+
+    if (regSubmitBtn) {
+      regSubmitBtn.disabled = true;
+      regSubmitBtn.textContent = 'Creating account...';
+    }
+
+    try {
+      const result = await window.OtpVerifier.registerWithPassword(name, rawEmail, password);
+      showToast('Account created! Welcome.');
+      unlockWebsite({
+        name: result.name,
+        email: result.email,
+        authMode: 'password',
+        loggedInAt: new Date().toISOString()
+      });
+    } catch (err) {
+      setHint(regStatusLine, err.message || 'Could not create account.', 'err');
+      showToast(err.message || 'Sign up failed');
+    } finally {
+      if (regSubmitBtn) {
+        regSubmitBtn.disabled = false;
+        regSubmitBtn.textContent = 'Create Account & Enter Website';
+      }
+    }
+  });
+
+  // Login with Existing Gmail + Personal Password
+  pwLoginForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!window.OtpVerifier || !pwEmailInput || !pwPasswordInput) return;
+
+    const rawEmail = pwEmailInput.value.trim();
+    const password = pwPasswordInput.value;
+
+    if (pwSubmitBtn) {
+      pwSubmitBtn.disabled = true;
+      pwSubmitBtn.textContent = 'Logging in...';
+    }
+
+    try {
+      const result = await window.OtpVerifier.loginWithPassword(rawEmail, password);
+      showToast(`Welcome back, ${result.name}!`);
+      unlockWebsite({
+        name: result.name,
+        email: result.email,
+        authMode: 'password',
+        loggedInAt: new Date().toISOString()
+      });
+    } catch (err) {
+      setHint(pwStatusLine, err.message || 'Login failed.', 'err');
+      showToast(err.message || 'Login failed');
+    } finally {
+      if (pwSubmitBtn) {
+        pwSubmitBtn.disabled = false;
+        pwSubmitBtn.textContent = 'Login & Unlock Website';
+      }
+    }
+  });
 
   // Login Gate OTP Flow
   loginSendOtpBtn?.addEventListener('click', async () => {
@@ -798,7 +912,7 @@
   senderEmailInput?.addEventListener('input', () => {
     const typed = window.OtpVerifier?.normalizeEmail(senderEmailInput.value.trim());
     if (currentSession && typed === currentSession.email) {
-      applyVerifiedContactState(currentSession.email, 'login-verified');
+      applyVerifiedContactState(currentSession.email, currentSession.authMode || 'login-verified');
       return;
     }
     authState = {

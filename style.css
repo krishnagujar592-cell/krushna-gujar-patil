@@ -1372,9 +1372,44 @@ textarea {
 }
 
 .login-subtitle {
-  margin: 0 0 1.2rem;
+  margin: 0 0 1.05rem;
   color: var(--text-muted);
   font-size: 0.94rem;
+}
+
+.login-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 1.05rem;
+  padding: 0.3rem;
+  border-radius: 999px;
+  background: var(--bg-alt);
+  border: 1px solid var(--border);
+}
+
+.login-tab {
+  flex: 1 1 0;
+  min-width: fit-content;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 0.5rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.login-tab.active {
+  background: var(--accent);
+  color: var(--btn-text);
+}
+
+.btn-full {
+  width: 100%;
+  margin-top: 0.35rem;
 }
 
 .login-perks {

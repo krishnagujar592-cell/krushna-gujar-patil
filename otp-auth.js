@@ -425,6 +425,10 @@
     }
 
     const accounts = loadAccountsMap();
+    if (accounts[email]) {
+      throw new Error('This Gmail already has a password account. Switch to "Login" tab.');
+    }
+
     const salt = generateSalt();
     const hash = await hashPassword(password, salt);
     accounts[email] = { name, email, salt, hash, updatedAt: new Date().toISOString() };
@@ -442,7 +446,7 @@
     const accounts = loadAccountsMap();
     const record = accounts[email];
     if (!record) {
-      throw new Error('No personal password found for this email. Tap "Create Personal Password" first.');
+      throw new Error('No account found for this Gmail. Tap "Create Account" first.');
     }
 
     const candidateHash = await hashPassword(password, record.salt);
@@ -451,6 +455,10 @@
     }
 
     return { ok: true, mode: 'password', name: record.name, email };
+  }
+
+  function hasAnyPasswordAccount() {
+    return Object.keys(loadAccountsMap()).length > 0;
   }
 
   async function sendWhatsAppOtp(rawPhone, customerName) {
@@ -584,6 +592,7 @@
     verifyEmailOtp,
     registerWithPassword,
     loginWithPassword,
+    hasAnyPasswordAccount,
     sendWhatsAppOtp,
     verifyWhatsAppOtp,
     submitContactToServer

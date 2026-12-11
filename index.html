@@ -12,7 +12,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="style.css?v=20261211-4" />
+  <link rel="stylesheet" href="style.css?v=20261211-5" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -48,10 +48,60 @@
         </div>
 
         <p class="login-subtitle">
-          Log in with your <strong>Gmail OTP</strong> to unlock the full website, bookmark projects, save your ideas, and use the Cost Estimator.
+          Log in with your <strong>Gmail &amp; Personal Password</strong> (instant, no wait) or <strong>Gmail OTP</strong> to unlock the website, save projects, and use the Cost Estimator.
         </p>
 
-        <form id="loginForm" novalidate>
+        <div class="login-tabs" role="tablist" aria-label="Customer login method">
+          <button type="button" class="login-tab active" data-login-tab="register" role="tab" aria-selected="true">Create Account</button>
+          <button type="button" class="login-tab" data-login-tab="password" role="tab" aria-selected="false">Login</button>
+          <button type="button" class="login-tab" data-login-tab="otp" role="tab" aria-selected="false">Gmail OTP</button>
+        </div>
+
+        <!-- Tab 1: Create Gmail + Personal Password Account -->
+        <form id="registerForm" novalidate>
+          <div class="form-row">
+            <label for="regName">Your Full Name</label>
+            <input type="text" id="regName" placeholder="Enter your name" required />
+          </div>
+
+          <div class="form-row">
+            <label for="regEmail">Your Gmail / Email</label>
+            <input type="email" id="regEmail" placeholder="yourname@gmail.com" required />
+          </div>
+
+          <div class="form-row">
+            <label for="regPassword">Create Personal Password</label>
+            <div class="otp-input-group">
+              <input type="password" id="regPassword" minlength="6" autocomplete="new-password" placeholder="Min 6 characters" required />
+              <button type="button" class="btn btn-secondary btn-sm toggle-pw-btn" data-toggle-pw="regPassword">Show</button>
+            </div>
+            <p class="otp-hint" id="regStatusLine">Your saved projects stay linked privately to this Gmail &amp; password.</p>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-full" id="regSubmitBtn">Create Account &amp; Enter Website</button>
+        </form>
+
+        <!-- Tab 2: Existing Customer Login with Password -->
+        <form id="pwLoginForm" hidden novalidate>
+          <div class="form-row">
+            <label for="pwEmail">Your Gmail / Email</label>
+            <input type="email" id="pwEmail" placeholder="yourname@gmail.com" required />
+          </div>
+
+          <div class="form-row">
+            <label for="pwPassword">Your Personal Password</label>
+            <div class="otp-input-group">
+              <input type="password" id="pwPassword" autocomplete="current-password" placeholder="Enter your password" required />
+              <button type="button" class="btn btn-secondary btn-sm toggle-pw-btn" data-toggle-pw="pwPassword">Show</button>
+            </div>
+            <p class="otp-hint" id="pwStatusLine">Sign back in to view your saved projects and custom plans.</p>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-full" id="pwSubmitBtn">Login &amp; Unlock Website</button>
+        </form>
+
+        <!-- Tab 3: Optional Gmail OTP Login -->
+        <form id="loginForm" hidden novalidate>
           <div class="form-row">
             <label for="loginName">Your Full Name</label>
             <input type="text" id="loginName" placeholder="Enter your name" required />
@@ -863,8 +913,8 @@
   <!-- Toast notification -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="firebase-config.js?v=20261211-4"></script>
-  <script src="otp-auth.js?v=20261211-4"></script>
-  <script src="script.js?v=20261211-4"></script>
+  <script src="firebase-config.js?v=20261211-5"></script>
+  <script src="otp-auth.js?v=20261211-5"></script>
+  <script src="script.js?v=20261211-5"></script>
 </body>
 </html>
