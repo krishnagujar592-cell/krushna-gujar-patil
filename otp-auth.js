@@ -461,6 +461,67 @@
     return Object.keys(loadAccountsMap()).length > 0;
   }
 
+  const WA_ACCOUNTS_STORAGE_KEY = 'kgp_wa_accounts_v1';
+
+  function loadWaAccountsMap() {
+    try {
+      const raw = localStorage.getItem(WA_ACCOUNTS_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function saveWaAccountsMap(map) {
+    try {
+      localStorage.setItem(WA_ACCOUNTS_STORAGE_KEY, JSON.stringify(map));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  async function enterWithWhatsAppAccount(rawName, rawPhone, rawPassword) {
+    const name = String(rawName || '').trim();
+    const phone = normalizePhone(rawPhone);
+    const password = String(rawPassword || '');
+
+    if (!name) throw new Error('Please enter your full name.');
+    if (!phone) throw new Error('Enter a valid 10-digit WhatsApp number (e.g. 98XXXXXXXX).');
+    if (password && password.length < 4) {
+      throw new Error('Optional password must be at least 4 characters (or leave blank).');
+    }
+
+    const accounts = loadWaAccountsMap();
+    const existing = accounts[phone];
+
+    if (existing && existing.hash) {
+      if (!password) {
+        throw new Error('This WhatsApp number is password-protected. Please enter your password.');
+      }
+      const candidateHash = await hashPassword(password, existing.salt);
+      if (candidateHash !== existing.hash) {
+        throw new Error('Incorrect password for this WhatsApp number.');
+      }
+      if (name && existing.name !== name) {
+        existing.name = name;
+        existing.updatedAt = new Date().toISOString();
+        saveWaAccountsMap(accounts);
+      }
+      return { ok: true, mode: 'wa-instant', name: existing.name || name, phone, hasPassword: true };
+    }
+
+    const record = { name, phone, updatedAt: new Date().toISOString() };
+    if (password) {
+      const salt = generateSalt();
+      record.salt = salt;
+      record.hash = await hashPassword(password, salt);
+    }
+    accounts[phone] = record;
+    saveWaAccountsMap(accounts);
+    return { ok: true, mode: 'wa-instant', name, phone, hasPassword: Boolean(password) };
+  }
+
   function createDirectWhatsAppChallenge(rawPhone, customerName) {
     const phone = normalizePhone(rawPhone);
     if (!phone) {
@@ -618,6 +679,7 @@
     registerWithPassword,
     loginWithPassword,
     hasAnyPasswordAccount,
+    enterWithWhatsAppAccount,
     createDirectWhatsAppChallenge,
     sendWhatsAppOtp,
     verifyWhatsAppOtp,

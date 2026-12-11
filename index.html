@@ -12,7 +12,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="style.css?v=20261211-7" />
+  <link rel="stylesheet" href="style.css?v=20261211-8" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -48,7 +48,7 @@
         </div>
 
         <p class="login-subtitle">
-          Log in with <strong>Free WhatsApp OTP</strong> to unlock the full website, bookmark projects, save your ideas, and use the Cost Estimator.
+          Enter your <strong>Name &amp; WhatsApp Number</strong> (1-click, 100% free) to unlock the full website, bookmark projects, save your ideas, and use the Cost Estimator.
         </p>
 
         <form id="waLoginForm" novalidate>
@@ -59,29 +59,19 @@
 
           <div class="form-row">
             <label for="waLoginPhone">Your WhatsApp Number</label>
-            <div class="otp-input-group">
-              <input type="tel" id="waLoginPhone" inputmode="tel" placeholder="10-digit WhatsApp number" required />
-              <button type="button" class="btn btn-primary btn-sm" id="waSendOtpBtn">Get WhatsApp OTP</button>
-            </div>
-            <p class="otp-hint" id="waStatusLine">We will generate a free 6-digit code to confirm via WhatsApp (9673911067).</p>
+            <input type="tel" id="waLoginPhone" inputmode="tel" placeholder="10-digit WhatsApp number" required />
           </div>
 
-          <div class="form-row" id="waOtpRow" hidden>
-            <div class="wa-direct-box" id="waDirectBox" hidden>
-              <div class="wa-code-row">
-                <span>Your 6-digit OTP:</span>
-                <strong class="wa-code-badge" id="waCodeBadge">000000</strong>
-              </div>
-              <a href="https://wa.me/919673911067" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm btn-full" id="waOpenChatLink">
-                1. Send Code on WhatsApp (9673911067)
-              </a>
-            </div>
-            <label for="waOtpInput">2. Enter 6-Digit WhatsApp OTP</label>
+          <div class="form-row">
+            <label for="waLoginPassword">Personal Password <span class="muted-opt">(Optional)</span></label>
             <div class="otp-input-group">
-              <input type="text" id="waOtpInput" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit OTP" />
-              <button type="submit" class="btn btn-primary btn-sm" id="waVerifyBtn">Verify &amp; Login</button>
+              <input type="password" id="waLoginPassword" autocomplete="current-password" placeholder="Optional — protect your saved list" />
+              <button type="button" class="btn btn-secondary btn-sm" id="waTogglePwBtn">Show</button>
             </div>
+            <p class="otp-hint" id="waStatusLine">1-click free entry — your saved projects stay linked to your WhatsApp number.</p>
           </div>
+
+          <button type="submit" class="btn btn-primary btn-full" id="waEnterBtn">Enter Website →</button>
         </form>
 
         <div class="login-perks">
@@ -853,8 +843,8 @@
   <!-- Toast notification -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="firebase-config.js?v=20261211-7"></script>
-  <script src="otp-auth.js?v=20261211-7"></script>
-  <script src="script.js?v=20261211-7"></script>
+  <script src="firebase-config.js?v=20261211-8"></script>
+  <script src="otp-auth.js?v=20261211-8"></script>
+  <script src="script.js?v=20261211-8"></script>
 </body>
 </html>

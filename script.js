@@ -18,13 +18,9 @@
   const waLoginForm = document.getElementById('waLoginForm');
   const waLoginNameInput = document.getElementById('waLoginName');
   const waLoginPhoneInput = document.getElementById('waLoginPhone');
-  const waSendOtpBtn = document.getElementById('waSendOtpBtn');
-  const waOtpRow = document.getElementById('waOtpRow');
-  const waDirectBox = document.getElementById('waDirectBox');
-  const waCodeBadge = document.getElementById('waCodeBadge');
-  const waOpenChatLink = document.getElementById('waOpenChatLink');
-  const waOtpInput = document.getElementById('waOtpInput');
-  const waVerifyBtn = document.getElementById('waVerifyBtn');
+  const waLoginPasswordInput = document.getElementById('waLoginPassword');
+  const waTogglePwBtn = document.getElementById('waTogglePwBtn');
+  const waEnterBtn = document.getElementById('waEnterBtn');
   const waStatusLine = document.getElementById('waStatusLine');
 
   const accountAvatar = document.getElementById('accountAvatar');
@@ -280,31 +276,11 @@
   const submitContactBtn = document.getElementById('submitContactBtn');
 
   let currentSession = null;
-  let waOtpMode = null;
-  let waCooldownId = null;
 
   function setHint(el, text, kind = '') {
     if (!el) return;
     el.textContent = text;
     el.className = kind ? `otp-hint ${kind}` : 'otp-hint';
-  }
-
-  function startCooldown(button, timerSetter, defaultLabel, seconds = 30) {
-    if (!button) return;
-    let left = seconds;
-    button.disabled = true;
-    button.textContent = `Resend (${left}s)`;
-    const id = setInterval(() => {
-      left -= 1;
-      if (left <= 0) {
-        clearInterval(id);
-        button.disabled = false;
-        button.textContent = defaultLabel;
-      } else {
-        button.textContent = `Resend (${left}s)`;
-      }
-    }, 1000);
-    timerSetter(id);
   }
 
   function prefillContactInquiry(category, summaryText) {
@@ -662,110 +638,53 @@
 
   function lockWebsite() {
     currentSession = null;
-    waOtpMode = null;
-    clearInterval(waCooldownId);
     storageRemove(SESSION_KEY);
     if (siteShell) siteShell.hidden = true;
     if (loginGate) loginGate.hidden = false;
-    if (waOtpRow) waOtpRow.hidden = true;
-    if (waDirectBox) waDirectBox.hidden = true;
-    if (waOtpInput) waOtpInput.value = '';
-    if (waSendOtpBtn) {
-      waSendOtpBtn.disabled = false;
-      waSendOtpBtn.textContent = 'Get WhatsApp OTP';
-    }
+    if (waLoginPasswordInput) waLoginPasswordInput.value = '';
     if (senderNameInput) senderNameInput.value = '';
     if (senderEmailInput) senderEmailInput.value = '';
     if (senderPhoneInput) senderPhoneInput.value = '';
-    setHint(waStatusLine, 'We will generate a free 6-digit code to confirm via WhatsApp (9673911067).');
+    setHint(waStatusLine, '1-click free entry — your saved projects stay linked to your WhatsApp number.');
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
-  // Free WhatsApp OTP Login Flow
-  waSendOtpBtn?.addEventListener('click', async () => {
-    if (!window.OtpVerifier || !waLoginPhoneInput) return;
-    const name = waLoginNameInput?.value.trim() || '';
-    const rawPhone = waLoginPhoneInput.value.trim();
-
-    if (!name) {
-      setHint(waStatusLine, 'Please enter your full name first.', 'err');
-      waLoginNameInput?.focus();
-      return;
-    }
-
-    clearInterval(waCooldownId);
-
-    const handleDirectResult = (result) => {
-      waOtpMode = result.mode;
-      if (waOtpRow) waOtpRow.hidden = false;
-      if (result.directWaUrl && waDirectBox && waOpenChatLink) {
-        waDirectBox.hidden = false;
-        waOpenChatLink.href = result.directWaUrl;
-        if (waCodeBadge && result.code) waCodeBadge.textContent = result.code;
-        // Launch WhatsApp directly inside the click gesture so mobile browsers allow it
-        window.open(result.directWaUrl, '_blank', 'noopener,noreferrer');
-      } else if (waDirectBox) {
-        waDirectBox.hidden = true;
-      }
-      waOtpInput?.focus();
-      setHint(waStatusLine, result.message || `WhatsApp code ready for ${result.phone}.`, 'ok');
-      showToast('Opening WhatsApp with your OTP...');
-      startCooldown(waSendOtpBtn, (id) => { waCooldownId = id; }, 'New Code', 30);
-    };
-
-    try {
-      if (!window.OtpVerifier.getServerBaseUrl()) {
-        const result = window.OtpVerifier.createDirectWhatsAppChallenge(rawPhone, name);
-        handleDirectResult(result);
-        return;
-      }
-
-      waSendOtpBtn.disabled = true;
-      waSendOtpBtn.textContent = 'Sending...';
-      setHint(waStatusLine, 'Sending WhatsApp OTP...');
-      const result = await window.OtpVerifier.sendWhatsAppOtp(rawPhone, name);
-      handleDirectResult(result);
-    } catch (err) {
-      waSendOtpBtn.disabled = false;
-      waSendOtpBtn.textContent = 'Get WhatsApp OTP';
-      setHint(waStatusLine, err.message || 'Could not create WhatsApp OTP.', 'err');
-      showToast(err.message || 'WhatsApp OTP failed');
-    }
+  waTogglePwBtn?.addEventListener('click', () => {
+    if (!waLoginPasswordInput) return;
+    const show = waLoginPasswordInput.type === 'password';
+    waLoginPasswordInput.type = show ? 'text' : 'password';
+    waTogglePwBtn.textContent = show ? 'Hide' : 'Show';
   });
 
+  // 1-Click Free Name + WhatsApp (+ Optional Password) Login Flow
   waLoginForm?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!window.OtpVerifier || !waLoginPhoneInput || !waOtpInput) return;
+    if (!window.OtpVerifier || !waLoginNameInput || !waLoginPhoneInput) return;
 
-    const name = waLoginNameInput?.value.trim() || '';
+    const name = waLoginNameInput.value.trim();
     const rawPhone = waLoginPhoneInput.value.trim();
-    const code = waOtpInput.value.trim();
+    const password = waLoginPasswordInput?.value || '';
 
-    if (!name) {
-      setHint(waStatusLine, 'Please enter your name.', 'err');
-      return;
-    }
-
-    if (waVerifyBtn) {
-      waVerifyBtn.disabled = true;
-      waVerifyBtn.textContent = 'Verifying...';
+    if (waEnterBtn) {
+      waEnterBtn.disabled = true;
+      waEnterBtn.textContent = 'Entering...';
     }
 
     try {
-      const result = await window.OtpVerifier.verifyWhatsAppOtp(rawPhone, code, waOtpMode);
-      showToast('Welcome! WhatsApp verified.');
+      const result = await window.OtpVerifier.enterWithWhatsAppAccount(name, rawPhone, password);
+      showToast(`Welcome, ${result.name}!`);
       unlockWebsite({
-        name,
+        name: result.name,
         phone: result.phone,
         loggedInAt: new Date().toISOString()
       });
     } catch (err) {
-      setHint(waStatusLine, err.message || 'Invalid WhatsApp OTP code.', 'err');
-      showToast(err.message || 'Invalid OTP');
+      setHint(waStatusLine, err.message || 'Could not sign in.', 'err');
+      showToast(err.message || 'Please check details');
     } finally {
-      if (waVerifyBtn) {
-        waVerifyBtn.disabled = false;
-        waVerifyBtn.textContent = 'Verify & Login';
+      if (waEnterBtn) {
+        waEnterBtn.disabled = false;
+        waEnterBtn.textContent = 'Enter Website →';
       }
     }
   });
