@@ -12,7 +12,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="style.css?v=20261211-8" />
+  <link rel="stylesheet" href="style.css?v=20261211-9" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -100,6 +100,7 @@
       </a>
 
       <nav class="nav-links" id="navMenu" aria-label="Primary navigation">
+        <a href="#download-app">Download App</a>
         <a href="#about">About</a>
         <a href="#services">Services</a>
         <a href="#projects">Projects</a>
@@ -165,11 +166,14 @@
           </p>
 
           <div class="hero-cta">
-            <a href="#contact" class="btn btn-primary">
-              <span>Start a Project</span>
+            <a href="#download-app" class="btn btn-primary">
+              <span>Download App (APK)</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="M5 12h14M13 6l6 6-6 6"></path>
+                <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"></path>
               </svg>
+            </a>
+            <a href="#contact" class="btn btn-secondary">
+              <span>Start a Project</span>
             </a>
             <a href="https://wa.me/919673911067" class="btn btn-secondary">
               <span>WhatsApp 9673911067</span>
@@ -442,6 +446,69 @@
       </div>
     </section>
 
+    <!-- Official Android App Download Section -->
+    <section class="section" id="download-app">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">Official Android App</span>
+          <h2>Krushna Store App v1.0</h2>
+          <p>Download and install our official Android app directly on your phone — fast, clean, and free.</p>
+        </div>
+
+        <div class="apk-card glass-card reveal">
+          <div class="apk-main">
+            <div class="apk-header">
+              <img src="logo.jpg" alt="Krushna Store App logo" class="avatar-logo" />
+              <div>
+                <div class="apk-badges">
+                  <span class="apk-pill">Android APK</span>
+                  <span class="apk-pill">v1.0</span>
+                  <span class="apk-pill">30.0 MB</span>
+                </div>
+                <h3>Krushna Store App v1.0</h3>
+                <p class="apk-filename">File: <code>Myapp.apk</code></p>
+              </div>
+            </div>
+
+            <p class="apk-desc">
+              Use Krushna Store App on your Android phone for quick browsing, smooth performance, and direct access to services and support.
+            </p>
+
+            <div class="apk-actions">
+              <a
+                href="https://github.com/krishnagujar592-cell/krushna-gujar-patil/releases/download/v1.0/Myapp.apk"
+                class="btn btn-primary"
+                download="Myapp.apk"
+                id="downloadApkBtn"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"></path>
+                </svg>
+                <span>Download Myapp.apk (30 MB)</span>
+              </a>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                data-copy="https://github.com/krishnagujar592-cell/krushna-gujar-patil/releases/download/v1.0/Myapp.apk"
+                data-label="APK Download Link"
+              >
+                Copy Download Link
+              </button>
+            </div>
+          </div>
+
+          <div class="apk-steps">
+            <h4>How to Install on Android:</h4>
+            <ol>
+              <li>Tap <strong>Download Myapp.apk (30 MB)</strong> above.</li>
+              <li>Open the downloaded <code>Myapp.apk</code> file from notifications or Downloads.</li>
+              <li>If prompted, tap <strong>Allow from this source</strong> and press <strong>Install</strong>.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Projects Section -->
     <section class="section section-alt" id="projects">
       <div class="container">
@@ -539,7 +606,7 @@
         <div class="section-head reveal">
           <span class="eyebrow">Customer Workspace</span>
           <h2>My Saved Projects &amp; Ideas</h2>
-          <p id="workspaceOwnerLine">Your saved projects and custom requirements are tied to your Gmail account.</p>
+          <p id="workspaceOwnerLine">Your saved projects and custom requirements are tied to your WhatsApp account.</p>
         </div>
 
         <div class="workspace-grid">
@@ -843,8 +910,8 @@
   <!-- Toast notification -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="firebase-config.js?v=20261211-8"></script>
-  <script src="otp-auth.js?v=20261211-8"></script>
-  <script src="script.js?v=20261211-8"></script>
+  <script src="firebase-config.js?v=20261211-9"></script>
+  <script src="otp-auth.js?v=20261211-9"></script>
+  <script src="script.js?v=20261211-9"></script>
 </body>
 </html>
