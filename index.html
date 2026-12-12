@@ -12,7 +12,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="style.css?v=20261212-19" />
+  <link rel="stylesheet" href="style.css?v=20261212-20" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -193,9 +193,6 @@
           <span class="account-avatar" id="accountAvatar">U</span>
           <span class="account-email" id="accountEmailText">user@gmail.com</span>
         </div>
-
-        <button type="button" class="btn btn-secondary btn-xs" id="displayMenuBtn" title="Display, Screen Size & Liquid Glass">Aa ⚙</button>
-        <button type="button" class="btn btn-secondary btn-xs" id="logoutBtn" title="Lock and logout immediately">Lock &amp; Logout</button>
 
         <select class="theme-select" id="themeSelect" aria-label="Choose website theme">
           <option value="white-chocolate">White Chocolate</option>
@@ -1039,6 +1036,12 @@
       <p class="copyright">© <span id="yearNow">2026</span> Krushna Narayan Gujar Patil. All rights reserved.</p>
     </div>
   </footer>
+
+  <!-- Right-Side Floating Quick Controls (Aa Settings + Lock & Logout) -->
+  <aside class="side-quick-dock" id="sideQuickDock" aria-label="Side quick controls">
+    <button type="button" class="btn btn-secondary btn-xs" id="displayMenuBtn" title="Display, Screen Size & Liquid Glass">Aa ⚙</button>
+    <button type="button" class="btn btn-secondary btn-xs" id="logoutBtn" title="Lock and logout immediately">Lock &amp; Logout</button>
+  </aside>
   </div><!-- /#siteShell -->
 
   <button type="button" class="scroll-top-btn" id="scrollTopBtn" aria-label="Scroll back to top" hidden>↑</button>
@@ -1101,8 +1104,8 @@
   <!-- Toast notification -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="firebase-config.js?v=20261212-19"></script>
-  <script src="otp-auth.js?v=20261212-19"></script>
-  <script src="script.js?v=20261212-19"></script>
+  <script src="firebase-config.js?v=20261212-20"></script>
+  <script src="otp-auth.js?v=20261212-20"></script>
+  <script src="script.js?v=20261212-20"></script>
 </body>
 </html>
