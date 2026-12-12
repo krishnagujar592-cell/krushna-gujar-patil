@@ -352,6 +352,14 @@ textarea {
   border-radius: 9px;
 }
 
+.btn-xs {
+  padding: 0.28rem 0.56rem;
+  font-size: 0.72rem;
+  line-height: 1.15;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+
 .btn-primary {
   background: linear-gradient(135deg, var(--accent), var(--accent-2));
   color: var(--btn-text);
@@ -1972,6 +1980,15 @@ textarea {
 @media (max-width: 760px) {
   .section {
     padding: 3.4rem 0;
+  }
+
+  .nav-actions {
+    gap: 0.35rem;
+  }
+
+  .btn-xs {
+    padding: 0.24rem 0.48rem;
+    font-size: 0.68rem;
   }
 
   .hide-mobile {
