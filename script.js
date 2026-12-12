@@ -47,18 +47,7 @@
   const linkEmailInput = document.getElementById('linkEmail');
   const emailLinkStatus = document.getElementById('emailLinkStatus');
   const emailLinkBtn = document.getElementById('emailLinkBtn');
-  const gmailOtpForm = document.getElementById('gmailOtpForm');
-  const otpNameInput = document.getElementById('otpName');
-  const otpEmailInput = document.getElementById('otpEmail');
-  const sendOtpBtn = document.getElementById('sendOtpBtn');
-  const otpStatusLine = document.getElementById('otpStatusLine');
-  const otpCodeRow = document.getElementById('otpCodeRow');
-  const otpCodeInput = document.getElementById('otpCode');
-  const verifyOtpBtn = document.getElementById('verifyOtpBtn');
 
-  let activeOtpMode = null;
-  let activeOtpEmail = '';
-  let otpCooldownTimer = null;
   let pendingEmailLinkConfirm = false;
 
   const accountAvatar = document.getElementById('accountAvatar');
@@ -691,11 +680,9 @@
 
     const isGoogle = normalizedSession.authMode === 'google-gmail';
     const isEmailLink = normalizedSession.authMode === 'firebase-email-link';
-    const isGmailOtp = normalizedSession.authMode === 'gmail-otp';
     if (otpModeBadge) {
       if (isGoogle) otpModeBadge.textContent = '✓ Google Verified';
       else if (isEmailLink) otpModeBadge.textContent = '✓ Gmail Link Verified';
-      else if (isGmailOtp) otpModeBadge.textContent = '✓ 6-Digit OTP Verified';
       else otpModeBadge.textContent = normalizedSession.emailVerified ? '✓ Cloud Gmail Verified' : '✓ Cloud Account';
       otpModeBadge.classList.add('verified');
     }
@@ -704,10 +691,8 @@
       submitContactBtn.textContent = 'Send Verified Message';
     }
 
-    if (isGoogle || isEmailLink || isGmailOtp) {
-      const modeTitle = isGoogle
-        ? 'Google Sign-In Verified'
-        : (isEmailLink ? 'Passwordless Gmail Link Verified' : '6-Digit Gmail OTP Verified');
+    if (isGoogle || isEmailLink) {
+      const modeTitle = isGoogle ? 'Google Sign-In Verified' : 'Passwordless Gmail Link Verified';
       if (secAccountSummary) {
         secAccountSummary.textContent = `${modeTitle} (${normalizedSession.email}) • 15m Auto-Lock Active`;
       }
@@ -739,7 +724,6 @@
     if (cloudRegisterForm) cloudRegisterForm.hidden = tab !== 'cloud-register';
     if (cloudLoginForm) cloudLoginForm.hidden = tab !== 'cloud-login';
     if (emailLinkForm) emailLinkForm.hidden = tab !== 'email-link';
-    if (gmailOtpForm) gmailOtpForm.hidden = tab !== 'gmail-otp';
   }
 
   secTabBtns.forEach((btn) => {
@@ -811,26 +795,12 @@
     }
     if (cloudRegPasswordInput) cloudRegPasswordInput.value = '';
     if (cloudLoginPasswordInput) cloudLoginPasswordInput.value = '';
-    if (otpCodeInput) otpCodeInput.value = '';
-    if (otpCodeRow) otpCodeRow.hidden = true;
-    if (verifyOtpBtn) verifyOtpBtn.disabled = true;
-    activeOtpMode = null;
-    activeOtpEmail = '';
-    if (otpCooldownTimer) {
-      clearInterval(otpCooldownTimer);
-      otpCooldownTimer = null;
-    }
-    if (sendOtpBtn) {
-      sendOtpBtn.disabled = false;
-      sendOtpBtn.textContent = 'Send OTP';
-    }
     if (senderNameInput) senderNameInput.value = '';
     if (senderEmailInput) senderEmailInput.value = '';
     if (senderPhoneInput) senderPhoneInput.value = '';
     updateCloudStrengthUI();
     setHint(cloudRegStatus, 'Creates a Firebase Cloud account and sends a Gmail verification link.');
     setHint(emailLinkStatus, 'Sends a 1-tap passwordless sign-in link to your Gmail (free Firebase Auth).');
-    setHint(otpStatusLine, 'Sends a 6-digit OTP straight to your Gmail via free Render Node OTP Server.');
     setHint(
       cloudLoginStatus,
       customMsg || 'Verified on Google Firebase Auth servers with JWT session protection.',
@@ -838,25 +808,6 @@
     );
     setSecurityTab(customMsg ? 'cloud-login' : 'cloud-register');
     window.scrollTo({ top: 0, behavior: 'auto' });
-  }
-
-  function startOtpCooldown(seconds = 30) {
-    if (!sendOtpBtn) return;
-    if (otpCooldownTimer) clearInterval(otpCooldownTimer);
-    let rem = seconds;
-    sendOtpBtn.disabled = true;
-    sendOtpBtn.textContent = `Wait ${rem}s`;
-    otpCooldownTimer = setInterval(() => {
-      rem -= 1;
-      if (rem <= 0) {
-        clearInterval(otpCooldownTimer);
-        otpCooldownTimer = null;
-        sendOtpBtn.disabled = false;
-        sendOtpBtn.textContent = 'Resend OTP';
-      } else {
-        sendOtpBtn.textContent = `Wait ${rem}s`;
-      }
-    }, 1000);
   }
 
   // Option A3: Passwordless Firebase Gmail Link
@@ -902,91 +853,6 @@
       if (emailLinkBtn) {
         emailLinkBtn.disabled = false;
         emailLinkBtn.textContent = pendingEmailLinkConfirm ? 'Complete Gmail Link Login →' : 'Send Gmail Login Link →';
-      }
-    }
-  });
-
-  // Option B: 6-Digit Gmail OTP Server (Render / Node / Fallback)
-  sendOtpBtn?.addEventListener('click', async () => {
-    if (!otpEmailInput || !window.OtpVerifier?.sendEmailOtp) return;
-    const rawEmail = otpEmailInput.value.trim();
-    const cleanEmail = window.OtpVerifier.normalizeEmail(rawEmail);
-    if (!cleanEmail) {
-      setHint(otpStatusLine, 'Please enter a valid Gmail or email address first.', 'err');
-      otpEmailInput.focus();
-      return;
-    }
-
-    sendOtpBtn.disabled = true;
-    sendOtpBtn.textContent = 'Sending...';
-    setHint(otpStatusLine, 'Connecting to OTP server...');
-
-    try {
-      const res = await window.OtpVerifier.sendEmailOtp(cleanEmail);
-      activeOtpMode = res.mode;
-      activeOtpEmail = res.email || cleanEmail;
-      if (otpCodeRow) otpCodeRow.hidden = false;
-      if (verifyOtpBtn) verifyOtpBtn.disabled = false;
-      if (res.devOtp && otpCodeInput) {
-        otpCodeInput.value = res.devOtp;
-      }
-      setHint(otpStatusLine, res.message || `6-digit OTP sent to ${activeOtpEmail}.`, 'ok');
-      showToast('6-digit OTP sent to Gmail!');
-      startOtpCooldown(30);
-      otpCodeInput?.focus();
-    } catch (err) {
-      sendOtpBtn.disabled = false;
-      sendOtpBtn.textContent = 'Send OTP';
-      setHint(otpStatusLine, err.message || 'Could not send OTP right now.', 'err');
-      showToast(err.message || 'OTP send failed');
-    }
-  });
-
-  gmailOtpForm?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (!otpNameInput || !otpEmailInput || !otpCodeInput || !window.OtpVerifier?.verifyEmailOtp) return;
-
-    const name = otpNameInput.value.trim();
-    const email = activeOtpEmail || window.OtpVerifier.normalizeEmail(otpEmailInput.value.trim());
-    const code = otpCodeInput.value.trim();
-
-    if (!name) {
-      setHint(otpStatusLine, 'Please enter your full name.', 'err');
-      otpNameInput.focus();
-      return;
-    }
-    if (!email || !/^\d{6}$/.test(code)) {
-      setHint(otpStatusLine, 'Enter the 6-digit OTP code from your Gmail.', 'err');
-      otpCodeInput.focus();
-      return;
-    }
-
-    if (verifyOtpBtn) {
-      verifyOtpBtn.disabled = true;
-      verifyOtpBtn.textContent = 'Verifying OTP...';
-    }
-
-    try {
-      const res = await window.OtpVerifier.verifyEmailOtp(email, code, activeOtpMode);
-      showToast(`Gmail ${res.email} verified!`);
-      unlockWebsite({
-        name,
-        email: res.email,
-        uid: res.uid || null,
-        verificationToken: res.verificationToken || null,
-        firebaseIdToken: res.firebaseIdToken || null,
-        emailVerified: true,
-        authMode: 'gmail-otp',
-        expiresAt: Date.now() + AUTO_LOCK_MS,
-        loggedInAt: new Date().toISOString()
-      });
-    } catch (err) {
-      setHint(otpStatusLine, err.message || 'OTP verification failed.', 'err');
-      showToast(err.message || 'Invalid OTP');
-    } finally {
-      if (verifyOtpBtn) {
-        verifyOtpBtn.disabled = false;
-        verifyOtpBtn.textContent = 'Verify 6-Digit OTP & Unlock →';
       }
     }
   });
