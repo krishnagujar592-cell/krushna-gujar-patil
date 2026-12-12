@@ -1843,6 +1843,11 @@ textarea {
 }
 
 /* Official APK Download Card */
+.apk-stack {
+  display: grid;
+  gap: 1.5rem;
+}
+
 .apk-card {
   display: grid;
   grid-template-columns: 1.35fr 0.65fr;
