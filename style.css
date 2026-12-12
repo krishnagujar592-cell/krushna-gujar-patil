@@ -1330,10 +1330,17 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.5rem;
   padding-top: 1.15rem;
   padding-bottom: 0.75rem;
   position: relative;
   z-index: 2;
+}
+
+.login-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
 }
 
 .login-wrap {
@@ -2032,4 +2039,97 @@ textarea {
   .nav-links a:hover {
     background: var(--accent-glow);
   }
+}
+
+/* iOS Liquid Glass Mode + Display Controls */
+[data-glass="on"] .glass-card,
+[data-glass="on"] .login-card,
+[data-glass="on"] .modal-card,
+[data-glass="on"] .security-strip,
+[data-glass="on"] .apk-card,
+[data-glass="on"] .faq-item {
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border-color: color-mix(in srgb, #ffffff 55%, var(--border));
+  box-shadow: 0 14px 36px rgba(24, 15, 10, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.68);
+  border-radius: 22px;
+}
+
+[data-glass="on"] .site-header,
+[data-glass="on"] .login-tabs,
+[data-glass="on"] .theme-select,
+[data-glass="on"] .copy-chip,
+[data-glass="on"] .social-pill,
+[data-glass="on"] .account-pill,
+[data-glass="on"] .btn {
+  backdrop-filter: blur(16px) saturate(170%);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+}
+
+[data-glass="on"] .btn {
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(24, 15, 10, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+[data-glass="on"] .btn-xs {
+  border-radius: 9px;
+}
+
+.night-eye-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(255, 158, 66, 0.14);
+  pointer-events: none;
+  z-index: 950;
+}
+
+.night-eye-overlay[hidden] {
+  display: none;
+}
+
+.display-section {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+
+.display-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.65rem;
+}
+
+.display-row label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.zoom-presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-top: 0.55rem;
+}
+
+.zoom-range {
+  width: 100%;
+  margin-top: 0.5rem;
+  accent-color: var(--accent);
+}
+
+.switch-check {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.display-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
 }

@@ -118,6 +118,120 @@
   themeSelect?.addEventListener('change', () => applyTheme(themeSelect.value, true));
   loginThemeSelect?.addEventListener('change', () => applyTheme(loginThemeSelect.value, true));
 
+  // Website Display, Screen Size, iOS Liquid Glass & Night Eye Shield
+  const webNightEyeOverlay = document.getElementById('webNightEyeOverlay');
+  const displayMenuBtn = document.getElementById('displayMenuBtn');
+  const loginDisplayBtn = document.getElementById('loginDisplayBtn');
+  const displayModal = document.getElementById('displayModal');
+  const displayModalClose = document.getElementById('displayModalClose');
+  const webZoomSlider = document.getElementById('webZoomSlider');
+  const webZoomVal = document.getElementById('webZoomVal');
+  const webGlassToggle = document.getElementById('webGlassToggle');
+  const webNightEyeToggle = document.getElementById('webNightEyeToggle');
+  const webShareBtn = document.getElementById('webShareBtn');
+  const webCopyLinkBtn = document.getElementById('webCopyLinkBtn');
+  const webResetUiBtn = document.getElementById('webResetUiBtn');
+  const zoomPresetBtns = document.querySelectorAll('[data-web-zoom]');
+
+  const inAndroidApp = () => Boolean(document.getElementById('kgp-app-ui-style'));
+
+  function applyGlassUi(enabled, notify = false) {
+    const on = Boolean(enabled);
+    html.setAttribute('data-glass', on ? 'on' : 'off');
+    storageSet('kgp-glass-ui', on ? 'on' : 'off');
+    if (webGlassToggle) webGlassToggle.checked = on;
+    if (notify) showToast(on ? 'iOS Liquid Glass UI ON' : 'Classic UI ON');
+  }
+
+  function applyNightEye(enabled, notify = false) {
+    const on = Boolean(enabled);
+    if (webNightEyeOverlay) webNightEyeOverlay.hidden = !on;
+    storageSet('kgp-night-eye', on ? 'on' : 'off');
+    if (webNightEyeToggle) webNightEyeToggle.checked = on;
+    if (notify) showToast(on ? 'Night Eye Shield ON' : 'Night Eye Shield OFF');
+  }
+
+  function applyWebZoom(rawPct, notify = false) {
+    const pct = Math.max(70, Math.min(115, Number(rawPct) || 100));
+    if (!inAndroidApp()) {
+      html.style.zoom = String(pct / 100);
+    }
+    storageSet('kgp-zoom-pct', String(pct));
+    if (webZoomSlider) webZoomSlider.value = String(pct);
+    if (webZoomVal) webZoomVal.textContent = `${pct}%`;
+    zoomPresetBtns.forEach((btn) => {
+      const active = Number(btn.getAttribute('data-web-zoom')) === pct;
+      btn.classList.toggle('btn-primary', active);
+      btn.classList.toggle('btn-secondary', !active);
+    });
+    if (notify) showToast(`Screen Size: ${pct}%`);
+  }
+
+  applyGlassUi(storageGet('kgp-glass-ui') !== 'off', false);
+  applyNightEye(storageGet('kgp-night-eye') === 'on', false);
+  applyWebZoom(Number(storageGet('kgp-zoom-pct')) || 100, false);
+
+  function openDisplayModal() {
+    if (displayModal) displayModal.hidden = false;
+  }
+
+  function closeDisplayModal() {
+    if (displayModal) displayModal.hidden = true;
+  }
+
+  displayMenuBtn?.addEventListener('click', openDisplayModal);
+  loginDisplayBtn?.addEventListener('click', openDisplayModal);
+  displayModalClose?.addEventListener('click', closeDisplayModal);
+  displayModal?.addEventListener('click', (event) => {
+    if (event.target === displayModal) closeDisplayModal();
+  });
+
+  webGlassToggle?.addEventListener('change', () => applyGlassUi(webGlassToggle.checked, true));
+  webNightEyeToggle?.addEventListener('change', () => applyNightEye(webNightEyeToggle.checked, true));
+  webZoomSlider?.addEventListener('input', () => applyWebZoom(webZoomSlider.value, false));
+  zoomPresetBtns.forEach((btn) => {
+    btn.addEventListener('click', () => applyWebZoom(btn.getAttribute('data-web-zoom'), true));
+  });
+
+  webCopyLinkBtn?.addEventListener('click', async () => {
+    try {
+      await copyText(window.location.origin + window.location.pathname);
+      showToast('Website link copied!');
+    } catch {
+      showToast('Copy failed');
+    }
+  });
+
+  webShareBtn?.addEventListener('click', async () => {
+    const shareUrl = window.location.origin + window.location.pathname;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'Krushna Narayan Gujar Patil — Portfolio & Apps',
+          text: 'Check out Krushna Narayan Gujar Patil portfolio website and Android apps:',
+          url: shareUrl
+        });
+        return;
+      } catch {
+        // Fallback to copy
+      }
+    }
+    try {
+      await copyText(shareUrl);
+      showToast('Share link copied!');
+    } catch {
+      showToast('Could not share link');
+    }
+  });
+
+  webResetUiBtn?.addEventListener('click', () => {
+    applyTheme('white-chocolate', false);
+    applyGlassUi(true, false);
+    applyNightEye(false, false);
+    applyWebZoom(100, false);
+    showToast('Display & Liquid Glass reset');
+  });
+
   // Mobile navigation toggle
   function setMenuOpen(open) {
     if (!navMenu || !menuToggle) return;

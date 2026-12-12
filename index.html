@@ -12,10 +12,11 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <link rel="stylesheet" href="style.css?v=20261212-18" />
+  <link rel="stylesheet" href="style.css?v=20261212-19" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
+  <div class="night-eye-overlay" id="webNightEyeOverlay" hidden></div>
 
   <!-- Full-Screen Customer Auth Gate (shown first before accessing website) -->
   <section class="login-gate" id="loginGate" aria-label="Customer Firebase Login">
@@ -28,13 +29,16 @@
           <small>App &amp; Web Developer</small>
         </span>
       </div>
-      <select class="theme-select" id="loginThemeSelect" aria-label="Choose website theme">
-        <option value="white-chocolate">White Chocolate</option>
-        <option value="dark-chocolate">Dark Chocolate</option>
-        <option value="blue-white">Blue &amp; White</option>
-        <option value="midnight-indigo">Midnight Indigo</option>
-        <option value="emerald-cream">Emerald Cream</option>
-      </select>
+      <div class="login-topbar-actions">
+        <button type="button" class="btn btn-secondary btn-xs" id="loginDisplayBtn" title="Display, Screen Size & Liquid Glass">Aa ⚙</button>
+        <select class="theme-select" id="loginThemeSelect" aria-label="Choose website theme">
+          <option value="white-chocolate">White Chocolate</option>
+          <option value="dark-chocolate">Dark Chocolate</option>
+          <option value="blue-white">Blue &amp; White</option>
+          <option value="midnight-indigo">Midnight Indigo</option>
+          <option value="emerald-cream">Emerald Cream</option>
+        </select>
+      </div>
     </div>
 
     <div class="login-wrap container">
@@ -190,6 +194,7 @@
           <span class="account-email" id="accountEmailText">user@gmail.com</span>
         </div>
 
+        <button type="button" class="btn btn-secondary btn-xs" id="displayMenuBtn" title="Display, Screen Size & Liquid Glass">Aa ⚙</button>
         <button type="button" class="btn btn-secondary btn-xs" id="logoutBtn" title="Lock and logout immediately">Lock &amp; Logout</button>
 
         <select class="theme-select" id="themeSelect" aria-label="Choose website theme">
@@ -532,7 +537,7 @@
         </div>
 
         <div class="apk-stack">
-          <!-- Portfolio Android App v1.0 -->
+          <!-- Portfolio Android App v1.3 -->
           <div class="apk-card glass-card reveal">
             <div class="apk-main">
               <div class="apk-header">
@@ -540,16 +545,17 @@
                 <div>
                   <div class="apk-badges">
                     <span class="apk-pill">Android APK</span>
-                    <span class="apk-pill">v1.0</span>
-                    <span class="apk-pill">2.7 MB</span>
+                    <span class="apk-pill">v1.3</span>
+                    <span class="apk-pill">2.8 MB</span>
+                    <span class="apk-pill">iOS Liquid Glass</span>
                   </div>
-                  <h3>Krushna Portfolio App v1.0</h3>
+                  <h3>Krushna Portfolio App v1.3</h3>
                   <p class="apk-filename">File: <code>Krushna-Portfolio-v1.0.apk</code></p>
                 </div>
               </div>
 
               <p class="apk-desc">
-                Access Krushna Narayan Gujar Patil's portfolio, saved projects, cost estimator, and quick WhatsApp/email contact directly in a dedicated Android app.
+                Includes a native iOS Liquid Glass Home Screen, Screen Size control (65%–120%), Dark Obsidian Glass HUD, Night Eye Shield, Keep Screen On, Quick Navigation Dock, and 1-Tap WhatsApp / Call / Gmail.
               </p>
 
               <div class="apk-actions">
@@ -562,7 +568,7 @@
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"></path>
                   </svg>
-                  <span>Download Portfolio APK (2.7 MB)</span>
+                  <span>Download Portfolio APK (2.8 MB)</span>
                 </a>
                 <button
                   type="button"
@@ -578,7 +584,7 @@
             <div class="apk-steps">
               <h4>How to Install on Android:</h4>
               <ol>
-                <li>Tap <strong>Download Portfolio APK (2.7 MB)</strong> above.</li>
+                <li>Tap <strong>Download Portfolio APK (2.8 MB)</strong> above.</li>
                 <li>Open <code>Krushna-Portfolio-v1.0.apk</code> from notifications or Downloads.</li>
                 <li>If prompted, tap <strong>Allow from this source</strong> and press <strong>Install</strong>.</li>
               </ol>
@@ -1051,11 +1057,52 @@
     </div>
   </div>
 
+  <!-- Display, Screen Size & iOS Liquid Glass Controls Modal -->
+  <div class="modal-backdrop" id="displayModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="displayModalTitle">
+      <button type="button" class="modal-close" id="displayModalClose" aria-label="Close display controls">✕</button>
+      <span class="eyebrow">iOS Liquid Glass &amp; Display</span>
+      <h3 id="displayModalTitle">Screen Size &amp; Controls</h3>
+
+      <div class="display-section">
+        <div class="display-row">
+          <label for="webZoomSlider">Screen Size</label>
+          <span class="pw-strength-label" id="webZoomVal">100%</span>
+        </div>
+        <input type="range" id="webZoomSlider" class="zoom-range" min="70" max="115" step="5" value="100" />
+        <div class="zoom-presets">
+          <button type="button" class="btn btn-secondary btn-xs" data-web-zoom="75">75% Mini</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-web-zoom="85">85% Small</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-web-zoom="100">100%</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-web-zoom="110">110%</button>
+        </div>
+      </div>
+
+      <div class="display-section">
+        <div class="display-row">
+          <label for="webGlassToggle">iOS Liquid Glass UI</label>
+          <input type="checkbox" id="webGlassToggle" class="switch-check" checked />
+        </div>
+        <div class="display-row">
+          <label for="webNightEyeToggle">Night Eye Shield (Warm Filter)</label>
+          <input type="checkbox" id="webNightEyeToggle" class="switch-check" />
+        </div>
+      </div>
+
+      <div class="display-actions-row">
+        <button type="button" class="btn btn-secondary btn-xs" id="webShareBtn">Share Website</button>
+        <button type="button" class="btn btn-secondary btn-xs" id="webCopyLinkBtn">Copy Link</button>
+        <a href="https://wa.me/919673911067" class="btn btn-secondary btn-xs">WhatsApp</a>
+        <button type="button" class="btn btn-primary btn-xs" id="webResetUiBtn">Reset UI</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast notification -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="firebase-config.js?v=20261212-18"></script>
-  <script src="otp-auth.js?v=20261212-18"></script>
-  <script src="script.js?v=20261212-18"></script>
+  <script src="firebase-config.js?v=20261212-19"></script>
+  <script src="otp-auth.js?v=20261212-19"></script>
+  <script src="script.js?v=20261212-19"></script>
 </body>
 </html>
