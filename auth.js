@@ -240,8 +240,8 @@ function initLoginPage() {
   const submit = $("loginSubmit");
   const googleBtn = $("googleBtn");
   const forgotBtn = $("forgotBtn");
-  const resetBox = $("resetBox");
-  const resetForm = $("resetForm");
+  const resetBox = $("resetForm");
+  const resetForm = resetBox;
   const resetEmail = $("resetEmail");
   const resetSubmit = $("resetSubmit");
   const togglePw = $("togglePassword");
@@ -375,6 +375,7 @@ function initSignupPage() {
   const ruleNumber = $("ruleNumber");
   const ruleSymbol = $("ruleSymbol");
   const successBox = $("signupSuccess");
+  const termsBox = $("signupTerms");
   const successMail = $("signupSuccessMail");
 
   function paintStrength() {
@@ -449,6 +450,11 @@ function initSignupPage() {
     if (pw !== confirm.value) {
       showAlert("Passwords do not match.", "err");
       confirm.focus();
+      return;
+    }
+    if (termsBox && !termsBox.checked) {
+      showAlert("Please tick the privacy checkbox to continue.", "err");
+      termsBox.focus();
       return;
     }
 
@@ -564,7 +570,7 @@ function initDashboardPage() {
   function handleState(user) {
     if (!redirectResolved) return;
     if (!user) {
-      goTo("login.html?next=dashboard.html&out=1");
+      goTo("login.html?next=dashboard.html");
       return;
     }
     writeSiteSession(user, providerIdOf(user));
