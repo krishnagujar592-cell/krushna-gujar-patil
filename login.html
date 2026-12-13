@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="white-chocolate">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Secure login to Krushna Narayan Gujar Patil's portfolio — Google Sign-In or email & password with Firebase Authentication." />
+  <meta name="robots" content="noindex" />
+  <title>Login — Krushna Narayan Gujar Patil</title>
+  <link rel="icon" type="image/jpeg" href="logo.jpg" />
+  <link rel="apple-touch-icon" href="logo.jpg" />
+  <meta name="theme-color" content="#fdfaf5" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#17100c" media="(prefers-color-scheme: dark)" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <link rel="stylesheet" href="style.css?v=20261213-auth" />
+  <link rel="stylesheet" href="auth.css?v=20261213-auth" />
+</head>
+<body class="auth-body" data-page="login">
+  <div class="auth-shell">
+    <header class="auth-top container">
+      <a class="brand" href="index.html" aria-label="Krushna Narayan Gujar Patil home">
+        <img src="logo.jpg" alt=".kg logo" class="brand-logo" />
+        <span class="brand-text">
+          <strong>Krushna Narayan Gujar Patil</strong>
+          <small>App &amp; Web Developer</small>
+        </span>
+      </a>
+      <div class="auth-top-actions">
+        <select class="theme-select" id="authTheme" aria-label="Choose website theme">
+          <option value="white-chocolate">White Chocolate</option>
+          <option value="dark-chocolate">Dark Chocolate</option>
+          <option value="blue-white">Blue &amp; White</option>
+          <option value="midnight-indigo">Midnight Indigo</option>
+          <option value="emerald-cream">Emerald Cream</option>
+        </select>
+      </div>
+    </header>
+
+    <main class="auth-main container">
+      <div class="auth-card glass-card">
+        <div class="auth-head">
+          <span class="eyebrow">Secure Firebase Portal</span>
+          <h1 class="auth-title">Welcome back</h1>
+          <p class="auth-sub">Sign in with Google or your email &amp; password to open your dashboard.</p>
+        </div>
+
+        <div class="auth-tabs" role="tablist" aria-label="Login or create account">
+          <a class="auth-tab" href="login.html" aria-current="page">Login</a>
+          <a class="auth-tab" href="signup.html">Create Account</a>
+        </div>
+
+        <p class="auth-alert" id="authAlert" role="alert" hidden></p>
+
+        <button type="button" class="btn google-signin-btn btn-full" id="googleBtn">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45c-.28 1.48-1.12 2.74-2.38 3.58v2.98h3.85c2.25-2.07 3.57-5.13 3.57-8.59z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.9l-3.85-2.98c-1.07.72-2.44 1.15-4.1 1.15-3.15 0-5.82-2.13-6.77-4.99H1.25v3.08C3.22 21.29 7.29 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.23 14.28A7.18 7.18 0 0 1 4.86 12c0-.79.14-1.56.37-2.28V6.64H1.25A11.98 11.98 0 0 0 0 12c0 1.93.46 3.75 1.25 5.36l3.98-3.08z"/>
+            <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.79l3.43-3.43C17.95 1.19 15.24 0 12 0 7.29 0 3.22 2.71 1.25 6.64l3.98 3.08C6.18 6.88 8.85 4.75 12 4.75z"/>
+          </svg>
+          Continue with Google
+        </button>
+
+        <div class="login-divider">or sign in with email</div>
+
+        <form id="loginForm" novalidate autocomplete="on">
+          <div class="form-row">
+            <label for="loginEmail">Email address</label>
+            <input type="email" id="loginEmail" name="email" placeholder="yourname@gmail.com" autocomplete="email" maxlength="254" required />
+          </div>
+
+          <div class="form-row">
+            <div class="pw-label-row">
+              <label for="loginPassword">Password</label>
+              <button type="button" class="btn-link" id="forgotBtn">Forgot password?</button>
+            </div>
+            <div class="otp-input-group">
+              <input type="password" id="loginPassword" name="password" placeholder="Enter your password" autocomplete="current-password" required />
+              <button type="button" class="btn btn-secondary btn-sm" id="togglePassword" aria-label="Show password">Show</button>
+            </div>
+          </div>
+
+          <label class="auth-check">
+            <input type="checkbox" id="rememberMe" checked />
+            Keep me signed in on this device
+          </label>
+
+          <button type="submit" class="btn btn-primary btn-full" id="loginSubmit">Login securely →</button>
+        </form>
+
+        <form id="resetForm" hidden novalidate>
+          <div class="form-row">
+            <label for="resetEmail">Reset password for</label>
+            <input type="email" id="resetEmail" placeholder="yourname@gmail.com" autocomplete="email" maxlength="254" required />
+            <p class="otp-hint">We will email a secure reset link from Firebase. Check Inbox and Spam.</p>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full" id="resetSubmit">Send reset link</button>
+        </form>
+
+        <p class="auth-switch-note">New here? <a href="signup.html">Create a free account</a></p>
+
+        <div class="login-perks">
+          <span>✓ Google Sign-In</span>
+          <span>✓ Verification email</span>
+          <span>✓ Password reset</span>
+          <span>✓ 15m auto-lock</span>
+        </div>
+      </div>
+    </main>
+
+    <footer class="auth-foot container">
+      © <span id="authYear">2026</span> Krushna Narayan Gujar Patil •
+      <a href="index.html">Back to website</a>
+    </footer>
+  </div>
+
+  <script src="firebase-config.js?v=20261213-auth"></script>
+  <script type="module" src="auth.js?v=20261213-auth"></script>
+  <script>
+    document.getElementById('authYear').textContent = new Date().getFullYear();
+    (function () {
+      var sel = document.getElementById('authTheme');
+      var saved = null;
+      try { saved = localStorage.getItem('kgp-chocolate-theme'); } catch (e) {}
+      if (saved) { document.documentElement.setAttribute('data-theme', saved); sel.value = saved; }
+      sel.addEventListener('change', function () {
+        document.documentElement.setAttribute('data-theme', sel.value);
+        try { localStorage.setItem('kgp-chocolate-theme', sel.value); } catch (e) {}
+      });
+    })();
+  </script>
+</body>
+</html>

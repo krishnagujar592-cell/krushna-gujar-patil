@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="white-chocolate">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Your secure Krushna Narayan Gujar Patil portfolio dashboard — protected by Firebase Authentication." />
+  <meta name="robots" content="noindex" />
+  <title>Dashboard — Krushna Narayan Gujar Patil</title>
+  <link rel="icon" type="image/jpeg" href="logo.jpg" />
+  <link rel="apple-touch-icon" href="logo.jpg" />
+  <meta name="theme-color" content="#fdfaf5" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#17100c" media="(prefers-color-scheme: dark)" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <link rel="stylesheet" href="style.css?v=20261213-auth" />
+  <link rel="stylesheet" href="auth.css?v=20261213-auth" />
+</head>
+<body class="auth-body" data-page="dashboard">
+  <div class="auth-shell">
+    <header class="auth-top container">
+      <a class="brand" href="index.html" aria-label="Krushna Narayan Gujar Patil home">
+        <img src="logo.jpg" alt=".kg logo" class="brand-logo" />
+        <span class="brand-text">
+          <strong>Krushna Narayan Gujar Patil</strong>
+          <small>App &amp; Web Developer</small>
+        </span>
+      </a>
+      <div class="auth-top-actions">
+        <select class="theme-select" id="authTheme" aria-label="Choose website theme">
+          <option value="white-chocolate">White Chocolate</option>
+          <option value="dark-chocolate">Dark Chocolate</option>
+          <option value="blue-white">Blue &amp; White</option>
+          <option value="midnight-indigo">Midnight Indigo</option>
+          <option value="emerald-cream">Emerald Cream</option>
+        </select>
+        <button type="button" class="btn btn-secondary btn-sm" id="logoutBtn">Logout</button>
+      </div>
+    </header>
+
+    <main class="auth-main container">
+      <div class="auth-card auth-card-wide glass-card">
+        <div class="dash-loading" id="dashLoading">Checking your secure session…</div>
+
+        <div id="dashContent" hidden>
+          <p class="auth-alert" id="authAlert" role="alert" hidden></p>
+
+          <div class="dash-head">
+            <div class="dash-avatar" id="dashAvatar">U</div>
+            <div>
+              <h1 class="dash-name" id="dashName">Customer</h1>
+              <p class="dash-mail" id="dashMail">user@gmail.com</p>
+            </div>
+          </div>
+
+          <div class="verify-banner" id="verifyBanner" hidden>
+            <h3>Verify your email</h3>
+            <p id="verifyStatus">Your email is not verified yet.</p>
+            <div class="verify-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="resendVerifyBtn">Resend verification</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="refreshVerifyBtn">I verified — refresh</button>
+            </div>
+          </div>
+
+          <div class="dash-grid">
+            <a class="dash-tile" href="index.html#download-app">
+              <strong>Download App</strong>
+              <span>Krushna Tools PDF v4.0 — 300 offline tools, APK direct.</span>
+            </a>
+            <a class="dash-tile" href="index.html#projects">
+              <strong>Projects</strong>
+              <span>Browse apps, websites and experiments.</span>
+            </a>
+            <a class="dash-tile" href="index.html#estimator">
+              <strong>Project Estimator</strong>
+              <span>Get an instant budget and timeline.</span>
+            </a>
+            <a class="dash-tile" href="index.html#contact">
+              <strong>Hire Krushna</strong>
+              <span>Send a project inquiry or quick question.</span>
+            </a>
+          </div>
+
+          <div class="dash-meta">
+            <div>Sign-in method: <strong id="dashProvider">Email &amp; password</strong></div>
+            <div>Last sign-in: <span id="dashLastSignIn">—</span></div>
+            <div>User ID: <code id="dashUid">—</code></div>
+            <div>Session auto-locks after 15 minutes of inactivity.</div>
+          </div>
+
+          <div class="dash-actions">
+            <a class="btn btn-primary" href="index.html">Open full website</a>
+            <button type="button" class="btn btn-secondary" id="logoutBtn2">Logout safely</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="auth-foot container">
+      © <span id="authYear">2026</span> Krushna Narayan Gujar Patil •
+      <a href="index.html">Back to website</a>
+    </footer>
+  </div>
+
+  <script src="firebase-config.js?v=20261213-auth"></script>
+  <script type="module" src="auth.js?v=20261213-auth"></script>
+  <script>
+    document.getElementById('authYear').textContent = new Date().getFullYear();
+    (function () {
+      var sel = document.getElementById('authTheme');
+      var saved = null;
+      try { saved = localStorage.getItem('kgp-chocolate-theme'); } catch (e) {}
+      if (saved) { document.documentElement.setAttribute('data-theme', saved); sel.value = saved; }
+      sel.addEventListener('change', function () {
+        document.documentElement.setAttribute('data-theme', sel.value);
+        try { localStorage.setItem('kgp-chocolate-theme', sel.value); } catch (e) {}
+      });
+    })();
+  </script>
+</body>
+</html>

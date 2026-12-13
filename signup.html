@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="white-chocolate">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Create a secure Krushna Narayan Gujar Patil portfolio account with email verification and a strong password." />
+  <meta name="robots" content="noindex" />
+  <title>Create Account — Krushna Narayan Gujar Patil</title>
+  <link rel="icon" type="image/jpeg" href="logo.jpg" />
+  <link rel="apple-touch-icon" href="logo.jpg" />
+  <meta name="theme-color" content="#fdfaf5" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#17100c" media="(prefers-color-scheme: dark)" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <link rel="stylesheet" href="style.css?v=20261213-auth" />
+  <link rel="stylesheet" href="auth.css?v=20261213-auth" />
+</head>
+<body class="auth-body" data-page="signup">
+  <div class="auth-shell">
+    <header class="auth-top container">
+      <a class="brand" href="index.html" aria-label="Krushna Narayan Gujar Patil home">
+        <img src="logo.jpg" alt=".kg logo" class="brand-logo" />
+        <span class="brand-text">
+          <strong>Krushna Narayan Gujar Patil</strong>
+          <small>App &amp; Web Developer</small>
+        </span>
+      </a>
+      <div class="auth-top-actions">
+        <select class="theme-select" id="authTheme" aria-label="Choose website theme">
+          <option value="white-chocolate">White Chocolate</option>
+          <option value="dark-chocolate">Dark Chocolate</option>
+          <option value="blue-white">Blue &amp; White</option>
+          <option value="midnight-indigo">Midnight Indigo</option>
+          <option value="emerald-cream">Emerald Cream</option>
+        </select>
+      </div>
+    </header>
+
+    <main class="auth-main container">
+      <div class="auth-card glass-card">
+        <div class="auth-head">
+          <span class="eyebrow">Free &amp; Secure</span>
+          <h1 class="auth-title">Create your account</h1>
+          <p class="auth-sub">One account for your dashboard, saved projects and app downloads.</p>
+        </div>
+
+        <div class="auth-tabs" role="tablist" aria-label="Login or create account">
+          <a class="auth-tab" href="login.html">Login</a>
+          <a class="auth-tab" href="signup.html" aria-current="page">Create Account</a>
+        </div>
+
+        <p class="auth-alert" id="authAlert" role="alert" hidden></p>
+
+        <div id="signupSuccess" hidden>
+          <div class="verify-banner" style="display:block">
+            <h3>✅ Account created</h3>
+            <p id="signupMailNote">A verification link has been sent. Open it, then log in to unlock your dashboard.</p>
+            <p class="otp-hint" id="signupSuccessMail">yourname@gmail.com</p>
+            <div class="verify-actions">
+              <a class="btn btn-primary" href="login.html">Go to login</a>
+              <a class="btn btn-secondary" href="index.html">Back to website</a>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="btn google-signin-btn btn-full" id="googleBtn">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45c-.28 1.48-1.12 2.74-2.38 3.58v2.98h3.85c2.25-2.07 3.57-5.13 3.57-8.59z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.9l-3.85-2.98c-1.07.72-2.44 1.15-4.1 1.15-3.15 0-5.82-2.13-6.77-4.99H1.25v3.08C3.22 21.29 7.29 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.23 14.28A7.18 7.18 0 0 1 4.86 12c0-.79.14-1.56.37-2.28V6.64H1.25A11.98 11.98 0 0 0 0 12c0 1.93.46 3.75 1.25 5.36l3.98-3.08z"/>
+            <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.79l3.43-3.43C17.95 1.19 15.24 0 12 0 7.29 0 3.22 2.71 1.25 6.64l3.98 3.08C6.18 6.88 8.85 4.75 12 4.75z"/>
+          </svg>
+          Sign up with Google
+        </button>
+
+        <div class="login-divider">or use your email</div>
+
+        <form id="signupForm" novalidate autocomplete="on">
+          <div class="form-row">
+            <label for="signupName">Full name</label>
+            <input type="text" id="signupName" name="name" placeholder="Your full name" autocomplete="name" minlength="2" maxlength="80" required />
+          </div>
+
+          <div class="form-row">
+            <label for="signupEmail">Email address</label>
+            <input type="email" id="signupEmail" name="email" placeholder="yourname@gmail.com" autocomplete="email" maxlength="254" required />
+          </div>
+
+          <div class="form-row">
+            <div class="pw-label-row">
+              <label for="signupPassword">Password</label>
+              <span class="pw-strength-label" id="pwStrength">Too weak</span>
+            </div>
+            <div class="otp-input-group">
+              <input type="password" id="signupPassword" name="new-password" placeholder="8+ chars (Aa1@)" autocomplete="new-password" required />
+              <button type="button" class="btn btn-secondary btn-sm" id="togglePassword" aria-label="Show password">Show</button>
+            </div>
+            <div class="pw-meter-track" aria-hidden="true">
+              <div class="pw-meter-fill" id="pwMeter"></div>
+            </div>
+            <div class="pw-rules" aria-live="polite">
+              <span class="pw-rule" id="ruleLen">8+ characters</span>
+              <span class="pw-rule" id="ruleLetter">A-Z &amp; a-z</span>
+              <span class="pw-rule" id="ruleNumber">0-9</span>
+              <span class="pw-rule" id="ruleSymbol">@#$! symbol</span>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label for="signupConfirm">Confirm password</label>
+            <input type="password" id="signupConfirm" name="confirm-password" placeholder="Type the same password again" autocomplete="new-password" required />
+          </div>
+
+          <label class="auth-check">
+            <input type="checkbox" id="signupTerms" checked />
+            I agree to keep my password private and use this site responsibly.
+          </label>
+
+          <button type="submit" class="btn btn-primary btn-full" id="signupSubmit">Create secure account →</button>
+        </form>
+
+        <p class="auth-switch-note">Already have an account? <a href="login.html">Login here</a></p>
+
+        <div class="login-perks">
+          <span>✓ Email verification</span>
+          <span>✓ Strong-password check</span>
+          <span>✓ Firebase Auth</span>
+          <span>✓ No spam</span>
+        </div>
+      </div>
+    </main>
+
+    <footer class="auth-foot container">
+      © <span id="authYear">2026</span> Krushna Narayan Gujar Patil •
+      <a href="index.html">Back to website</a>
+    </footer>
+  </div>
+
+  <script src="firebase-config.js?v=20261213-auth"></script>
+  <script type="module" src="auth.js?v=20261213-auth"></script>
+  <script>
+    document.getElementById('authYear').textContent = new Date().getFullYear();
+    (function () {
+      var sel = document.getElementById('authTheme');
+      var saved = null;
+      try { saved = localStorage.getItem('kgp-chocolate-theme'); } catch (e) {}
+      if (saved) { document.documentElement.setAttribute('data-theme', saved); sel.value = saved; }
+      sel.addEventListener('change', function () {
+        document.documentElement.setAttribute('data-theme', sel.value);
+        try { localStorage.setItem('kgp-chocolate-theme', sel.value); } catch (e) {}
+      });
+    })();
+  </script>
+</body>
+</html>
