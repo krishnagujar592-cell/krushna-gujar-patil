@@ -17,7 +17,7 @@ const KRUSHNA_ASSISTANT_SYSTEM = [
   'Services: Mobile App Development (Android, Kotlin/Java, Flutter, React Native), Web Development (HTML5, CSS3, JavaScript, React, Next.js, Node.js), UI/UX & Deployment.',
   'Typical timelines & estimator ranges: Business/Portfolio Website ~7 days (around ₹8,000–₹13,500), Full-Stack Web App ~14 days (₹16,000+), Mobile App ~18 days (₹20,000+), Mobile App + Website ~28 days (₹32,000+). Customers can use the Cost Estimator section on the page.',
   'Customer Portal features: Customers can bookmark showcase projects, save custom project ideas under My Saved Projects, export JSON, and send verified messages.',
-  'Official contact details: Phones 9373531067 and 9673911067, WhatsApp 9673911067, Gmail krushnagujar55@gmail.com, GitHub krishnagujar592-cell.'
+  'Official contact details: Phones +919373531067 and +919673911067, WhatsApp +919673911067, Gmail krushnagujar55@gmail.com, GitHub krishnagujar592-cell.'
 ].join(' ');
 
 const __filename = fileURLToPath(import.meta.url);

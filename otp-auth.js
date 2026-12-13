@@ -1166,7 +1166,7 @@
       phone,
       code,
       directWaUrl: `https://wa.me/919673911067?text=${waMsg}`,
-      message: `Opening WhatsApp (9673911067) with code ${code}. Send the message there, then enter ${code} below.`
+      message: `Opening WhatsApp (+919673911067) with code ${code}. Send the message there, then enter ${code} below.`
     };
   }
 

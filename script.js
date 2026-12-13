@@ -365,7 +365,7 @@
       desc: 'High-conversion business website with transparent service tiers and direct customer contact.',
       points: [
         'SEO-friendly semantic HTML and fast Core Web Vitals',
-        'Direct click-to-call (9373531067 / 9673911067) and email inquiry options',
+        'Direct click-to-call (+919373531067 / +919673911067) and email inquiry options',
         'Light & dark theme support across desktop and mobile'
       ]
     }
@@ -1188,7 +1188,7 @@
 
     formFeedback.classList.add('ok');
     const summary = document.createElement('p');
-    summary.textContent = `Thanks, ${name}! Tap below to send your inquiry directly on WhatsApp (9673911067), Email, or Call.`;
+    summary.textContent = `Thanks, ${name}! Tap below to send your inquiry directly on WhatsApp (+919673911067), Email, or Call.`;
 
     const box = document.createElement('div');
     box.className = 'mailto-box';
@@ -1210,7 +1210,7 @@
     const callLink = document.createElement('a');
     callLink.href = 'tel:+919373531067';
     callLink.className = 'btn btn-secondary btn-sm';
-    callLink.textContent = 'Call 9373531067';
+    callLink.textContent = 'Call +919373531067';
 
     box.append(waLink, emailLink, callLink);
     formFeedback.append(summary, box);
