@@ -4,6 +4,25 @@
 
   const vfs = new Map(); // path -> { bytes: Uint8Array, type: string, url?: string }
   const STORAGE_PREFIX = 'df_sim_';
+  const backHandlers = [];
+
+  window.__dfHandleBack = function () {
+    for (let i = backHandlers.length - 1; i >= 0; i--) {
+      try {
+        if (backHandlers[i]() === true) return true;
+      } catch (_) {}
+    }
+    return false;
+  };
+
+  function u8ToB64(u8) {
+    let bin = '';
+    const step = 0x8000;
+    for (let i = 0; i < u8.length; i += step) {
+      bin += String.fromCharCode(...u8.subarray(i, i + step));
+    }
+    return btoa(bin);
+  }
 
   function mimeFor(path = '') {
     const p = path.toLowerCase();
@@ -117,7 +136,13 @@
     theme: { dark: false, colors: {}, appColor: '#7C5DFA' },
     on() {},
     off() {},
-    onBack() { return () => {}; },
+    onBack(fn) {
+      if (typeof fn === 'function') backHandlers.push(fn);
+      return () => {
+        const idx = backHandlers.indexOf(fn);
+        if (idx >= 0) backHandlers.splice(idx, 1);
+      };
+    },
     reload() { location.reload(); },
     storage: {
       get(key, fallback) {
@@ -157,6 +182,10 @@
         const type = mimeFor(path);
         if (path.startsWith('/sdcard/Download/')) {
           const fname = path.split('/').pop() || 'docuflow_export.pdf';
+          if (window.AndroidBridge?.saveDownload) {
+            window.AndroidBridge.saveDownload(fname, u8ToB64(bytes), type);
+            return;
+          }
           const dlUrl = URL.createObjectURL(new Blob([bytes], { type }));
           const a = document.createElement('a');
           a.href = dlUrl; a.download = fname;
@@ -226,10 +255,18 @@
       async copy(t) { try { await navigator.clipboard?.writeText(t); } catch (_) {} },
       async paste() { try { return await navigator.clipboard?.readText() || ''; } catch (_) { return ''; } },
       async share(o) {
+        if (window.AndroidBridge?.shareText) {
+          window.AndroidBridge.shareText(o?.title || 'DocuFlow AI', [o?.text, o?.url].filter(Boolean).join('\n'));
+          return;
+        }
         if (navigator.share) { try { await navigator.share(o); return; } catch (_) {} }
         showToast('Share works in mobile browser / AntiGem Mini App');
       },
       async openUrl(u) {
+        if (window.AndroidBridge?.openExternalUrl) {
+          window.AndroidBridge.openExternalUrl(u);
+          return;
+        }
         try { window.open(u, '_blank', 'noopener'); } catch (_) { showToast('Link: ' + u); }
       }
     },
@@ -239,6 +276,10 @@
         if (opts.path && vfs.has(opts.path)) {
           const entry = vfs.get(opts.path);
           const fname = opts.path.split('/').pop() || 'document.pdf';
+          if (window.AndroidBridge?.shareFile) {
+            window.AndroidBridge.shareFile(fname, u8ToB64(entry.bytes), entry.type);
+            return { to: 'android' };
+          }
           const file = new File([entry.bytes], fname, { type: entry.type });
           if (navigator.canShare?.({ files: [file] })) {
             await navigator.share({ files: [file], title: opts.title || fname });
