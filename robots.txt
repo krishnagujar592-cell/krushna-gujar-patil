@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://krishnagujar592-cell.github.io/krushna-gujar-patil/sitemap.xml
