@@ -314,6 +314,17 @@
 
   // Project details catalog
   const PROJECT_DETAILS = {
+    docuflow: {
+      type: 'PDF & AI Studio • Live App',
+      category: 'Mobile & Web Application',
+      title: 'DocuFlow AI — PDF, Scanner & 120 Tools',
+      desc: 'An iOS 26 Liquid Glass PDF Studio featuring 120 real on-device tools, multi-page Camera Scanner, Sentence-Highlighted Audio Reader, Google Sign-In/Drive Sync, and Gemini AI Assistant.',
+      points: [
+        '45 PDF Pro Tools: Merge, Split, Compress, Booklet Fold, Bates Numbering, Sign, Redact, Dark Mode PDF',
+        '25 Image Studio + 20 Document Converters (Invoice, Resume, Certificate, Markdown, CSV, ZIP)',
+        'Smart Camera PDF Scanner, AI Summarizer/OCR, QR/UPI Poster & AES-256 Encryption — hosted at /docuflow-ai/'
+      ]
+    },
     smartshop: {
       type: 'Mobile App • Sample Showcase',
       category: 'Mobile App Development',
