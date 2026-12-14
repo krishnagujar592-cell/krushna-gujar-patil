@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 900" role="img" aria-label="Illustration of copper, plum and caramel hair colours">
+  <defs>
+    <linearGradient id="copper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D9825C"/><stop offset="1" stop-color="#9E4B32"/>
+    </linearGradient>
+    <linearGradient id="plum" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8C5266"/><stop offset="1" stop-color="#4E2A38"/>
+    </linearGradient>
+    <linearGradient id="caramel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D9A56C"/><stop offset="1" stop-color="#96602F"/>
+    </linearGradient>
+  </defs>
+  <rect width="700" height="900" fill="#F3E9DA"/>
+  <circle cx="350" cy="420" r="280" fill="#E9DAC6"/>
+  <path d="M190 160c-38 190-6 420 60 620" fill="none" stroke="url(#copper)" stroke-width="86" stroke-linecap="round"/>
+  <path d="M350 130c20 210 0 450-14 670" fill="none" stroke="url(#plum)" stroke-width="86" stroke-linecap="round"/>
+  <path d="M510 160c38 190 6 420-60 620" fill="none" stroke="url(#caramel)" stroke-width="86" stroke-linecap="round"/>
+  <path d="M222 240c-16 100-10 210 10 310M330 220c6 110 0 230-8 340M478 240c16 100 10 210-10 310" fill="none" stroke="#F8EFE2" stroke-width="4" stroke-linecap="round" opacity=".55"/>
+  <path d="M160 780c24 26 54 40 94 40M254 820h30M480 780c-24 26-54 40-94 40M416 820h30" fill="none" stroke="#2A231E" stroke-width="3" stroke-linecap="round" opacity=".35"/>
+  <circle cx="214" cy="700" r="15" fill="none" stroke="#C9A75D" stroke-width="5"/>
+  <circle cx="336" cy="730" r="15" fill="none" stroke="#C9A75D" stroke-width="5"/>
+  <circle cx="474" cy="700" r="15" fill="none" stroke="#C9A75D" stroke-width="5"/>
+  <path d="M350 820l0 26M337 833l26 0" stroke="#B8634D" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="170" cy="300" r="5" fill="#B8634D"/>
+  <circle cx="540" cy="340" r="4" fill="#C9A75D"/>
+</svg>

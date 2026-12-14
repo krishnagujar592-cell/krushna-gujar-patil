@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 700" role="img" aria-label="Still life of salon tools, bottles and a plant">
+  <defs>
+    <filter id="grainA">
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".05"/></feComponentTransfer>
+    </filter>
+  </defs>
+  <rect width="900" height="700" fill="#E9DAC5"/>
+  <rect x="34" y="34" width="832" height="632" rx="18" fill="#F3E9DA" stroke="#2A231E" stroke-width="2" opacity=".6"/>
+  <circle cx="450" cy="330" r="258" fill="#FBF5EA"/>
+  <circle cx="450" cy="330" r="258" fill="none" stroke="#C9A75D" stroke-width="1.4" opacity=".5"/>
+
+  <path d="M130 548h640" stroke="#2A231E" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- spray bottle -->
+  <rect x="258" y="318" width="112" height="230" rx="30" fill="#FBF6EC" stroke="#2A231E" stroke-width="3"/>
+  <rect x="276" y="430" width="76" height="92" rx="8" fill="#C9A75D" opacity=".85"/>
+  <path d="M292 456h44M292 472h44M292 488h30" stroke="#FBF6EC" stroke-width="4" stroke-linecap="round"/>
+  <path d="M314 318v-34h40c18 0 28 10 28 24v10" fill="none" stroke="#2A231E" stroke-width="5" stroke-linecap="round"/>
+  <path d="M382 300v28" stroke="#2A231E" stroke-width="5" stroke-linecap="round"/>
+  <path d="M270 360c18-8 38-8 56 0" fill="none" stroke="#D8C7B2" stroke-width="3"/>
+
+  <!-- pump bottle -->
+  <rect x="414" y="360" width="94" height="188" rx="22" fill="#B8634D" stroke="#2A231E" stroke-width="3"/>
+  <rect x="450" y="326" width="12" height="40" fill="#2A231E"/>
+  <path d="M456 326c0-16 12-26 30-26h8v14h-24v12" fill="none" stroke="#2A231E" stroke-width="5" stroke-linecap="round"/>
+  <path d="M430 402h62M430 418h46" stroke="#F3E2D4" stroke-width="4" stroke-linecap="round" opacity=".85"/>
+
+  <!-- jar -->
+  <rect x="548" y="468" width="118" height="80" rx="14" fill="#FBF6EC" stroke="#2A231E" stroke-width="3"/>
+  <rect x="536" y="448" width="142" height="30" rx="9" fill="#2A231E"/>
+  <path d="M572 500h70M572 516h44" stroke="#C9A75D" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- tool cup -->
+  <path d="M664 430h104v96a52 52 0 0 1-104 0Z" fill="#EFE5D6" stroke="#2A231E" stroke-width="3"/>
+  <path d="M692 430V320" stroke="#2A231E" stroke-width="9" stroke-linecap="round"/>
+  <path d="M704 430V300" stroke="#2A231E" stroke-width="7" stroke-linecap="round"/>
+  <path d="M676 430V336" stroke="#B8634D" stroke-width="8" stroke-linecap="round"/>
+  <path d="M702 288l10 10-10 10-10-10Z" fill="#C9A75D"/>
+  <path d="M690 356h10v20h-10zM700 340h10v20h-10zM714 322h10v20h-10z" fill="#2A231E" opacity=".8"/>
+
+  <!-- towel stack -->
+  <rect x="140" y="490" width="156" height="26" rx="10" fill="#B8634D" stroke="#2A231E" stroke-width="2.5"/>
+  <rect x="150" y="516" width="136" height="24" rx="9" fill="#EFE5D6" stroke="#2A231E" stroke-width="2.5"/>
+  <path d="M150 528h136" stroke="#C9A75D" stroke-width="2"/>
+  <path d="M224 490v26" stroke="#2A231E" stroke-width="2" opacity=".4"/>
+
+  <!-- scissors -->
+  <g transform="translate(620 545) rotate(-16)">
+    <path d="M0 0l74-28" stroke="#2A231E" stroke-width="6" stroke-linecap="round"/>
+    <path d="M0 0l74 28" stroke="#2A231E" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="88" cy="-38" r="15" fill="none" stroke="#2A231E" stroke-width="5"/>
+    <circle cx="88" cy="38" r="15" fill="none" stroke="#2A231E" stroke-width="5"/>
+    <circle cx="14" cy="0" r="5" fill="#C9A75D"/>
+  </g>
+
+  <!-- plant sprig -->
+  <path d="M790 560c-10-96 4-174 44-232" fill="none" stroke="#4E5C48" stroke-width="4"/>
+  <path d="M802 470c-26-8-42-26-48-50 26 2 44 18 48 50ZM812 414c-4-26 6-48 26-62 8 24 0 48-26 62ZM790 520c24-4 44 6 56 26-24 8-46 0-56-26ZM836 356c22-8 42-2 56 16-20 12-42 8-56-16Z" fill="#7E8F76"/>
+
+  <!-- badge -->
+  <g transform="translate(160 170)">
+    <circle cx="0" cy="0" r="62" fill="none" stroke="#C9A75D" stroke-width="2"/>
+    <text x="0" y="-4" text-anchor="middle" font-family="Georgia,serif" font-size="26" fill="#2A231E" letter-spacing="2">G &amp; G</text>
+    <text x="0" y="22" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="10" fill="#7A6A59" letter-spacing="3">EST. 2016</text>
+  </g>
+  <rect width="900" height="700" filter="url(#grainA)" opacity=".5"/>
+</svg>

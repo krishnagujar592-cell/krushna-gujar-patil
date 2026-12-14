@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1100" role="img" aria-label="Illustration of a warm salon interior with a mirror and styling chair">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F4E8D6"/>
+      <stop offset="1" stop-color="#E5D2B7"/>
+    </linearGradient>
+    <linearGradient id="mirror" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFDF8"/>
+      <stop offset=".5" stop-color="#F5EADA"/>
+      <stop offset="1" stop-color="#E6D1B6"/>
+    </linearGradient>
+    <linearGradient id="chair" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3A3028"/>
+      <stop offset="1" stop-color="#1E1915"/>
+    </linearGradient>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".055"/></feComponentTransfer>
+    </filter>
+  </defs>
+  <rect width="900" height="1100" fill="#EFE3D1"/>
+  <path d="M120 1000V470a330 330 0 0 1 660 0v530Z" fill="url(#wall)" stroke="#2A231E" stroke-width="3"/>
+  <path d="M148 1000V475a302 302 0 0 1 604 0v525" fill="none" stroke="#C9A75D" stroke-width="1.6" opacity=".55"/>
+
+  <!-- pendant lights -->
+  <path d="M300 150v105" stroke="#2A231E" stroke-width="3"/>
+  <path d="M268 255h64l-32 50z" fill="#2A231E"/>
+  <circle cx="300" cy="312" r="10" fill="#C9A75D"/>
+  <path d="M600 150v80" stroke="#2A231E" stroke-width="3"/>
+  <path d="M572 230h56l-28 44z" fill="#2A231E"/>
+  <circle cx="600" cy="282" r="9" fill="#C9A75D"/>
+
+  <!-- mirror -->
+  <circle cx="450" cy="485" r="205" fill="url(#mirror)" stroke="#C9A75D" stroke-width="10"/>
+  <circle cx="450" cy="485" r="193" fill="none" stroke="#2A231E" stroke-width="1.4" opacity=".35"/>
+  <path d="M315 355a170 170 0 0 1 210-58" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" opacity=".7"/>
+  <path d="M340 640a170 170 0 0 0 180 18" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity=".35"/>
+  <path d="M560 300l70 70" stroke="#FFFFFF" stroke-width="4" opacity=".3"/>
+
+  <!-- styling chair -->
+  <path d="M385 790V655c0-46 29-72 65-72s65 26 65 72v135Z" fill="url(#chair)" stroke="#2A231E" stroke-width="3"/>
+  <path d="M405 690c0-34 20-52 45-52s45 18 45 52" fill="none" stroke="#C9A75D" stroke-width="2" opacity=".5"/>
+  <path d="M340 795c0-16 12-28 28-28h164c16 0 28 12 28 28v30H340Z" fill="#2A231E"/>
+  <rect x="318" y="716" width="22" height="108" rx="11" fill="#2A231E"/>
+  <rect x="560" y="716" width="22" height="108" rx="11" fill="#2A231E"/>
+  <rect x="440" y="825" width="20" height="72" fill="#3A3028"/>
+  <path d="M450 890l-96 44M450 890l96 44M450 890v52" stroke="#2A231E" stroke-width="11" stroke-linecap="round"/>
+  <ellipse cx="450" cy="955" rx="300" ry="34" fill="#D8BD95" opacity=".45"/>
+
+  <!-- side table and vase -->
+  <ellipse cx="196" cy="708" rx="82" ry="13" fill="#C9A75D" stroke="#2A231E" stroke-width="3"/>
+  <path d="M152 708v198M240 708v198" stroke="#2A231E" stroke-width="4"/>
+  <path d="M170 806h52" stroke="#2A231E" stroke-width="3"/>
+  <path d="M186 708c-4-34 8-52 16-62 6 16 12 38 4 62Z" fill="#F7EFE2" stroke="#2A231E" stroke-width="3"/>
+  <path d="M198 648c-2-42 6-76 22-96M206 620c-18-10-30-26-34-44M210 596c16-8 26-20 30-36M200 654c-14-16-20-32-22-50" fill="none" stroke="#7E8F76" stroke-width="4" stroke-linecap="round"/>
+  <path d="M160 716c8-20 24-24 36-20" fill="none" stroke="#B8634D" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- plant -->
+  <path d="M676 860h104l-14 112h-76Z" fill="#B8634D" stroke="#2A231E" stroke-width="3"/>
+  <path d="M728 860c0-66-8-120-42-166M728 860c4-72 20-124 58-158M728 850c-40-24-70-60-84-102M728 852c46-18 78-46 98-86" fill="none" stroke="#4E5C48" stroke-width="5" stroke-linecap="round"/>
+  <path d="M686 694c-10-34 0-62 26-78 12 30 4 60-26 78ZM786 702c4-34 22-54 48-60 0 30-16 52-48 60ZM644 748c-24-22-30-48-20-74 24 14 34 40 20 74ZM826 766c24-20 32-44 26-70-26 10-40 34-26 70Z" fill="#7E8F76"/>
+  <path d="M720 900c-24-12-34-30-30-50 22 8 34 26 30 50Z" fill="#4E5C48"/>
+
+  <!-- floor -->
+  <path d="M120 1000h660" stroke="#C9A75D" stroke-width="2" opacity=".6"/>
+  <rect y="1000" width="900" height="100" fill="#E7D4B8"/>
+  <path d="M120 1000v-530" stroke="#2A231E" stroke-width="0"/>
+
+  <!-- accents -->
+  <path d="M195 285l0 26M182 298l26 0" stroke="#C9A75D" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M705 405l0 20M695 415l20 0" stroke="#C9A75D" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="740" cy="330" r="4" fill="#B8634D"/>
+  <circle cx="175" cy="430" r="3" fill="#B8634D"/>
+  <rect width="900" height="1100" filter="url(#grain)" opacity=".5"/>
+</svg>

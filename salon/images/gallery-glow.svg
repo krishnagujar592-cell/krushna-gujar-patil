@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 900" role="img" aria-label="Illustration of glowing skin with dewy highlights">
+  <rect width="700" height="900" fill="#B8634D"/>
+  <circle cx="350" cy="370" r="260" fill="#C97C63"/>
+  <circle cx="350" cy="370" r="260" fill="none" stroke="#F4E3D9" stroke-width="1.4" opacity=".4"/>
+  <path d="M350 150c-96 0-148 76-148 178 0 158 66 252 148 252s148-94 148-252c0-102-52-178-148-178Z" fill="#E8B49A"/>
+  <path d="M202 328c0-118 58-178 148-178s148 60 148 178c-30-60-78-86-148-86s-118 26-148 86Z" fill="#6E3B32"/>
+  <path d="M202 328c-32 96-18 194 26 272 18-50 14-128 8-178ZM498 328c32 96 18 194-26 272-18-50-14-128-8-178Z" fill="#6E3B32"/>
+  <path d="M294 354q22-12 44-1M362 353q22-11 44 1" fill="none" stroke="#2A231E" stroke-width="4" stroke-linecap="round"/>
+  <path d="M298 382q16 14 34 0M370 382q16 14 34 0" fill="none" stroke="#2A231E" stroke-width="4" stroke-linecap="round"/>
+  <path d="M350 376q-7 26 2 34 5 4 10 1" fill="none" stroke="#C98F79" stroke-width="3" stroke-linecap="round"/>
+  <path d="M330 436q20-11 40 0-20 18-40 0Z" fill="#9E4A3A"/>
+  <ellipse cx="282" cy="416" rx="18" ry="10" fill="#D98E78" opacity=".55"/>
+  <ellipse cx="418" cy="416" rx="18" ry="10" fill="#D98E78" opacity=".55"/>
+  <circle cx="296" cy="396" r="3.4" fill="#FFF6EA"/>
+  <circle cx="404" cy="396" r="3.4" fill="#FFF6EA"/>
+  <circle cx="318" cy="340" r="2.6" fill="#FFF6EA" opacity=".8"/>
+  <circle cx="380" cy="338" r="2.6" fill="#FFF6EA" opacity=".8"/>
+  <circle cx="305" cy="470" r="2.4" fill="#FFF6EA" opacity=".8"/>
+  <circle cx="394" cy="468" r="2.4" fill="#FFF6EA" opacity=".8"/>
+  <circle cx="350" cy="300" r="3" fill="#FFF6EA" opacity=".7"/>
+  <path d="M257 500c22 24 54 34 93 34s71-10 93-34" fill="none" stroke="#F4E3D9" stroke-width="2" opacity=".5"/>
+  <path d="M494 300c24-30 54-36 84-18-18 34-48 46-84 18Z" fill="#7E8F76"/>
+  <path d="M512 330c18-18 40-20 60-8-12 24-34 32-60 8Z" fill="#4E5C48"/>
+  <path d="M150 660q30-30 66-30M170 700q26-24 56-24" fill="none" stroke="#F4E3D9" stroke-width="2" opacity=".4"/>
+  <circle cx="548" cy="200" r="6" fill="#F4E3D9" opacity=".7"/>
+  <path d="M120 260l0 28M106 274l28 0" stroke="#F4E3D9" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>
+</svg>

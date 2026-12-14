@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 900" role="img" aria-label="Illustration of a classic bob haircut">
+  <rect width="700" height="900" fill="#F2E6D5"/>
+  <circle cx="350" cy="330" r="245" fill="#E5CFB4"/>
+  <path d="M110 900c14-176 108-250 240-250s226 74 240 250Z" fill="#7E8F76"/>
+  <path d="M310 570h80v110h-80Z" fill="#E8B49A"/>
+  <path d="M350 190c-136 0-176 110-170 232l-6 188c18 22 48 24 66 6l2-198c6-56 48-76 108-76s102 20 108 76l2 198c18 18 48 16 66-6l-6-188c6-122-34-232-170-232Z" fill="#2A231E"/>
+  <ellipse cx="350" cy="430" rx="112" ry="142" fill="#EFC3AA"/>
+  <path d="M238 386c8-94 58-132 112-132s104 38 112 132c-30-50-70-64-112-64s-82 14-112 64Z" fill="#2A231E"/>
+  <path d="M244 408c-8 44-10 86-4 126M456 408c8 44 10 86 4 126" fill="none" stroke="#2A231E" stroke-width="7" stroke-linecap="round"/>
+  <ellipse cx="236" cy="452" rx="13" ry="20" fill="#E8B49A"/>
+  <ellipse cx="464" cy="452" rx="13" ry="20" fill="#E8B49A"/>
+  <circle cx="236" cy="486" r="18" fill="none" stroke="#C9A75D" stroke-width="4"/>
+  <circle cx="464" cy="486" r="18" fill="none" stroke="#C9A75D" stroke-width="4"/>
+  <path d="M296 414q22-11 44-1M360 413q22-10 44 1" fill="none" stroke="#2A231E" stroke-width="4" stroke-linecap="round"/>
+  <path d="M299 440q16 12 34 0M367 440q16 12 34 0" fill="none" stroke="#2A231E" stroke-width="4" stroke-linecap="round"/>
+  <path d="M350 436q-6 24 2 32 5 4 10 1" fill="none" stroke="#C98F79" stroke-width="3" stroke-linecap="round"/>
+  <path d="M333 492q17-11 34 0-17 17-34 0Z" fill="#AF5342"/>
+  <path d="M270 560c50 24 110 24 160 0" fill="none" stroke="#D8C7B2" stroke-width="3"/>
+  <circle cx="168" cy="240" r="5" fill="#B8634D"/>
+  <path d="M556 300l0 28M542 314l28 0" stroke="#B8634D" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

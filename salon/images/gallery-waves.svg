@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 900" role="img" aria-label="Abstract illustration of soft waves">
+  <rect width="700" height="900" fill="#E7D8C2"/>
+  <circle cx="350" cy="330" r="250" fill="#F5ECDF"/>
+  <circle cx="350" cy="330" r="250" fill="none" stroke="#C9A75D" stroke-width="1.4" opacity=".5"/>
+  <path d="M55 560C225 405 435 555 645 335" fill="none" stroke="#B8634D" stroke-width="74" stroke-linecap="round"/>
+  <path d="M55 640C245 490 445 635 645 430" fill="none" stroke="#C9A75D" stroke-width="34" stroke-linecap="round"/>
+  <path d="M55 718C250 575 450 720 645 520" fill="none" stroke="#2A231E" stroke-width="15" stroke-linecap="round"/>
+  <path d="M55 455C225 300 435 450 645 230" fill="none" stroke="#2A231E" stroke-width="6" stroke-linecap="round" opacity=".45"/>
+  <path d="M120 780C290 660 450 760 610 640" fill="none" stroke="#F5ECDF" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+  <path d="M120 285l0 34M103 302l34 0" stroke="#B8634D" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="595" cy="215" r="6" fill="#B8634D"/>
+  <circle cx="560" cy="760" r="5" fill="#C9A75D"/>
+  <circle cx="135" cy="700" r="4" fill="#C9A75D"/>
+</svg>

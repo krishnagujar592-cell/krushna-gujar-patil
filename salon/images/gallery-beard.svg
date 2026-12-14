@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 900" role="img" aria-label="Illustration of a sculpted beard">
+  <rect width="700" height="900" fill="#DDE2D5"/>
+  <circle cx="350" cy="340" r="245" fill="#EFF1E8"/>
+  <path d="M100 900c16-160 106-236 250-236s234 76 250 236Z" fill="#2A231E"/>
+  <path d="M300 590h100v116H300Z" fill="#D9A88E"/>
+  <ellipse cx="350" cy="390" rx="132" ry="152" fill="#E8B99E"/>
+  <path d="M218 356c0-124 60-176 132-176s132 52 132 176c-34-58-74-78-132-78s-98 20-132 78Z" fill="#2A231E"/>
+  <path d="M218 400c0 152 54 236 132 236s132-84 132-236c0 78-34 120-132 120S218 478 218 400Z" fill="#2A231E"/>
+  <path d="M236 476c20 76 62 118 114 118s94-42 114-118" fill="none" stroke="#4E3C31" stroke-width="3" opacity=".8"/>
+  <path d="M292 492c38 16 78 16 116 0-10 30-34 46-58 46s-48-16-58-46Z" fill="#F4E3D9"/>
+  <path d="M312 494c12-8 24-8 36 0M352 494c12-8 24-8 36 0" fill="none" stroke="#2A231E" stroke-width="4" stroke-linecap="round"/>
+  <path d="M286 420q22-12 44-2M370 418q22-10 44 2" fill="none" stroke="#2A231E" stroke-width="4" stroke-linecap="round"/>
+  <path d="M292 446q17 12 34 0M374 446q17 12 34 0" fill="none" stroke="#2A231E" stroke-width="4" stroke-linecap="round"/>
+  <path d="M350 440q-8 26 2 36 6 4 12 1" fill="none" stroke="#C08A72" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="216" cy="414" rx="14" ry="22" fill="#D9A88E"/>
+  <ellipse cx="484" cy="414" rx="14" ry="22" fill="#D9A88E"/>
+  <circle cx="216" cy="450" r="20" fill="none" stroke="#C9A75D" stroke-width="4"/>
+  <path d="M226 560c50 22 198 22 248 0" fill="none" stroke="#5B4839" stroke-width="3"/>
+  <path d="M150 674h86v18h-86zM152 692h82v16h-82z" fill="#C9A75D" opacity=".9"/>
+  <path d="M496 180l0 30M481 195l30 0" stroke="#7E8F76" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="540" cy="680" r="5" fill="#7E8F76"/>
+</svg>
