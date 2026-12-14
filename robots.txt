@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Allow: /docuflow-ai/
+Allow: /salon/
+Allow: /llms.txt
 
 Sitemap: https://krishnagujar592-cell.github.io/krushna-gujar-patil/sitemap.xml

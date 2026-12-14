@@ -2,7 +2,7 @@
 
 [build]
   publish = "dist"
-  command = "rm -rf dist && mkdir -p dist && cp index.html login.html signup.html dashboard.html style.css auth.css script.js auth.js otp-auth.js firebase-config.js logo.jpg robots.txt sitemap.xml google49f4a1402275d8ad.html dist/ && cp -R docuflow-ai dist/ && cp -R salon dist/"
+  command = "rm -rf dist && mkdir -p dist && cp index.html login.html signup.html dashboard.html style.css auth.css script.js auth.js otp-auth.js firebase-config.js logo.jpg robots.txt sitemap.xml llms.txt google49f4a1402275d8ad.html dist/ && cp -R docuflow-ai dist/ && cp -R salon dist/"
 
 [build.environment]
   # Firebase Web API keys are public client identifiers; keep scanning active for all other files/keys
