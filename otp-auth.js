@@ -143,7 +143,7 @@
     return data;
   }
 
-  async function sendViaEmailJs(email) {
+  async function sendViaEmailJs(email, rawName) {
     const existing = getStoredEmailOtpRecord(email);
     if (existing && Date.now() - existing.lastSentAt < RESEND_COOLDOWN_MS) {
       const waitSec = Math.ceil((RESEND_COOLDOWN_MS - (Date.now() - existing.lastSentAt)) / 1000);
@@ -154,6 +154,8 @@
     const code = generateSixDigitOtp();
     const salt = generateSalt();
     const hash = await sha256Hex(`${salt}:${email}:${code}`);
+    const displayName = String(rawName || '').trim() || email.split('@')[0];
+    const messageText = `Your 6-digit Gmail verification OTP is: ${code} (valid for 5 minutes).`;
 
     const res = await fetch(EMAILJS_API_URL, {
       method: 'POST',
@@ -164,20 +166,29 @@
         user_id: publicKey,
         template_params: {
           to_email: email,
+          recipient_email: email,
           email,
           user_email: email,
           recipient: email,
           to: email,
           customer_email: email,
           reply_to: 'krushnagujar55@gmail.com',
-          to_name: email.split('@')[0],
+          to_name: displayName,
+          name: displayName,
+          user_name: displayName,
           from_name: 'Krushna Narayan Gujar Patil',
+          app_name: 'Krushna Narayan Gujar Patil Customer Portal',
+          subject: `${code} is your Gmail verification OTP`,
           otp_code: code,
           otp: code,
           passcode: code,
+          verification_code: code,
+          otpCode: code,
           code,
           time: '5 minutes',
-          message: `Your 6-digit Gmail verification OTP is: ${code} (valid for 5 minutes).`
+          expiry: '5 minutes',
+          message: messageText,
+          content: messageText
         }
       })
     });
@@ -200,7 +211,7 @@
       mode: 'emailjs-otp',
       email,
       provider: 'emailjs',
-      message: `6-digit OTP sent to ${email} via EmailJS. Check Inbox or Spam.`
+      message: `6-digit OTP sent to ${email} via EmailJS. Check Inbox or Spam (valid for 5 minutes).`
     };
   }
 
@@ -539,11 +550,12 @@
     }
   }
 
-  async function sendEmailOtp(rawEmail) {
+  async function sendEmailOtp(rawEmail, rawName) {
     const email = normalizeEmail(rawEmail);
     if (!email) {
       throw new Error('Please enter a valid Gmail or email address.');
     }
+    const customerName = String(rawName || '').trim();
 
     let lastErr = null;
     const gasUrl = getAppsScriptUrl();
@@ -594,7 +606,7 @@
     }
 
     if (hasRealEmailJsConfig()) {
-      return sendViaEmailJs(email);
+      return sendViaEmailJs(email, customerName);
     }
 
     throw lastErr || new Error('No Email OTP provider is configured in firebase-config.js.');

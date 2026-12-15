@@ -1021,7 +1021,7 @@
     setHint(otpStatus, `Sending 6-digit OTP to ${rawEmail}...`);
 
     try {
-      const res = await window.OtpVerifier.sendEmailOtp(rawEmail);
+      const res = await window.OtpVerifier.sendEmailOtp(rawEmail, rawName);
       otpState.sentTo = rawEmail.toLowerCase();
       otpState.mode = res.mode || '';
       otpState.expiresAt = Date.now() + OTP_TTL_MS;
