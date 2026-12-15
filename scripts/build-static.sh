@@ -12,6 +12,7 @@ STATIC_FILES=(
   style.css
   auth.css
   script.js
+  assistant.js
   auth.js
   otp-auth.js
   firebase-config.js
@@ -27,6 +28,7 @@ STATIC_FILES=(
   sitemap.xml
   llms.txt
   google49f4a1402275d8ad.html
+  _headers
 )
 
 cp "${STATIC_FILES[@]}" dist/

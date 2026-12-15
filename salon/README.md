@@ -247,7 +247,7 @@ git commit -m "Add salon website"
 git push
 ```
 
-URL: `https://krishnagujar592-cell.github.io/krushna-gujar-patil/salon/`
+URL: `https://krushna-gujar-patil.pages.dev/salon/`
 (update `sitemap.xml` if the final URL is different).
 
 ### Netlify

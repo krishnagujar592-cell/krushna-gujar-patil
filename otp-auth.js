@@ -13,6 +13,40 @@
   const emailJsOtpStore = new Map();
   const serverOtpChallengeMap = new Map();
   const EMAIL_LINK_STORAGE_KEY = 'kgp_email_link_pending_v1';
+  const EMAILJS_OTP_STORAGE_PREFIX = 'kgp_emailjs_otp_v1:';
+
+  function getStoredEmailOtpRecord(email) {
+    let record = emailJsOtpStore.get(email) || null;
+    if (record) return record;
+    try {
+      const raw = sessionStorage.getItem(EMAILJS_OTP_STORAGE_PREFIX + email);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || !parsed.hash) return null;
+      emailJsOtpStore.set(email, parsed);
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveStoredEmailOtpRecord(email, record) {
+    emailJsOtpStore.set(email, record);
+    try {
+      sessionStorage.setItem(EMAILJS_OTP_STORAGE_PREFIX + email, JSON.stringify(record));
+    } catch {
+      // Ignore storage restrictions; in-memory record still works for this page.
+    }
+  }
+
+  function deleteStoredEmailOtpRecord(email) {
+    emailJsOtpStore.delete(email);
+    try {
+      sessionStorage.removeItem(EMAILJS_OTP_STORAGE_PREFIX + email);
+    } catch {
+      // Ignore storage restrictions.
+    }
+  }
 
   function getConfig() {
     return window.APP_OTP_CONFIG || {};
@@ -110,7 +144,7 @@
   }
 
   async function sendViaEmailJs(email) {
-    const existing = emailJsOtpStore.get(email);
+    const existing = getStoredEmailOtpRecord(email);
     if (existing && Date.now() - existing.lastSentAt < RESEND_COOLDOWN_MS) {
       const waitSec = Math.ceil((RESEND_COOLDOWN_MS - (Date.now() - existing.lastSentAt)) / 1000);
       throw new Error(`Please wait ${waitSec}s before requesting another OTP.`);
@@ -153,7 +187,7 @@
       throw new Error(errText || `EmailJS error (${res.status}). Check template variables.`);
     }
 
-    emailJsOtpStore.set(email, {
+    saveStoredEmailOtpRecord(email, {
       salt,
       hash,
       expiresAt: Date.now() + OTP_TTL_MS,
@@ -171,26 +205,27 @@
   }
 
   async function verifyViaEmailJs(email, code) {
-    const record = emailJsOtpStore.get(email);
+    const record = getStoredEmailOtpRecord(email);
     if (!record) {
       throw new Error('No active OTP found. Please click Send OTP first.');
     }
     if (Date.now() > record.expiresAt) {
-      emailJsOtpStore.delete(email);
+      deleteStoredEmailOtpRecord(email);
       throw new Error('OTP expired. Please request a new OTP.');
     }
     if (record.attempts >= MAX_VERIFY_ATTEMPTS) {
-      emailJsOtpStore.delete(email);
+      deleteStoredEmailOtpRecord(email);
       throw new Error('Too many wrong attempts. Please request a new OTP.');
     }
 
     const candidateHash = await sha256Hex(`${record.salt}:${email}:${code}`);
     if (candidateHash !== record.hash) {
       record.attempts += 1;
+      saveStoredEmailOtpRecord(email, record);
       throw new Error('Incorrect OTP code.');
     }
 
-    emailJsOtpStore.delete(email);
+    deleteStoredEmailOtpRecord(email);
     return {
       ok: true,
       mode: 'emailjs-otp',

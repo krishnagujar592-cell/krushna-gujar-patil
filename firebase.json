@@ -21,9 +21,41 @@
         "authorizedRedirectUris": [
           "https://krushnaportfolio-262e0.firebaseapp.com/__/auth/handler",
           "https://krishnagujar592-cell.github.io/krushna-gujar-patil/",
+          "https://krushna-gujar-patil.pages.dev/",
           "http://localhost:3000"
         ]
       }
     }
+  },
+  "hosting": {
+    "public": "dist",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          },
+          {
+            "key": "X-Frame-Options",
+            "value": "SAMEORIGIN"
+          },
+          {
+            "key": "Referrer-Policy",
+            "value": "strict-origin-when-cross-origin"
+          },
+          {
+            "key": "Permissions-Policy",
+            "value": "geolocation=(), payment=()"
+          }
+        ]
+      }
+    ]
   }
 }

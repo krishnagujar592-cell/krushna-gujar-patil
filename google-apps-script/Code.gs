@@ -1,6 +1,6 @@
 /**
  * Google Apps Script — Free Gmail OTP & Contact Verification Server
- * For Krushna Gujar Patil Portfolio (https://krishnagujar592-cell.github.io/krushna-gujar-patil/)
+ * For Krushna Gujar Patil Portfolio (https://krushna-gujar-patil.pages.dev/)
  *
  * Deploy steps:
  * 1. Open https://script.google.com -> New project

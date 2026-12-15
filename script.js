@@ -48,7 +48,18 @@
   const emailLinkStatus = document.getElementById('emailLinkStatus');
   const emailLinkBtn = document.getElementById('emailLinkBtn');
 
+  const emailOtpForm = document.getElementById('emailOtpForm');
+  const otpNameInput = document.getElementById('otpName');
+  const otpEmailInput = document.getElementById('otpEmail');
+  const otpCodeRow = document.getElementById('otpCodeRow');
+  const otpCodeInput = document.getElementById('otpCode');
+  const otpResendBtn = document.getElementById('otpResendBtn');
+  const otpTimerText = document.getElementById('otpTimerText');
+  const otpStatus = document.getElementById('otpStatus');
+  const otpPrimaryBtn = document.getElementById('otpPrimaryBtn');
+
   let pendingEmailLinkConfirm = false;
+  let otpState = { sentTo: '', mode: '', expiresAt: 0, lastSentAt: 0, timer: null };
 
   const accountAvatar = document.getElementById('accountAvatar');
   const accountEmailText = document.getElementById('accountEmailText');
@@ -316,7 +327,7 @@
   const PROJECT_DETAILS = {
     docuflow: {
       type: 'PDF & AI Studio • Live App',
-      category: 'Mobile & Web Application',
+      category: 'Mobile App Development',
       title: 'DocuFlow AI — PDF, Scanner & 120 Tools',
       desc: 'An iOS 26 Liquid Glass PDF Studio featuring 120 real on-device tools, multi-page Camera Scanner, Sentence-Highlighted Audio Reader, Google Sign-In/Drive Sync, and Gemini AI Assistant.',
       points: [
@@ -367,6 +378,39 @@
         'SEO-friendly semantic HTML and fast Core Web Vitals',
         'Direct click-to-call (+919373531067 / +919673911067) and email inquiry options',
         'Light & dark theme support across desktop and mobile'
+      ]
+    },
+    salon: {
+      type: 'Customer Website • Live',
+      category: 'Website / Web App',
+      title: 'Glow & Grace Hair Studio — Salon Booking Website',
+      desc: 'A complete salon website built for a Shirdi hair studio with services, gallery, WhatsApp booking and UPI advance payment flow.',
+      points: [
+        'Clean mobile-first design with service menu, pricing and gallery sections',
+        'One-tap WhatsApp appointment booking and UPI advance payment instructions',
+        'SEO-friendly pages hosted live at /salon/ with direct customer contact'
+      ]
+    },
+    saidreams: {
+      type: 'Customer Platform • Tours & Travels',
+      category: 'Website / Web App',
+      title: 'Sai Dreams World Tours & Travels — Booking Platform',
+      desc: 'A travel booking platform with tour packages, customer enquiries, admin dashboard, PostgreSQL storage and a safe manual UPI payment flow.',
+      points: [
+        'Package listings with customer enquiry and booking flow',
+        'Node.js backend with PostgreSQL database and admin dashboard',
+        'Safe manual UPI payment verification without storing card details'
+      ]
+    },
+    nirmaan: {
+      type: 'Customer Business Website • Live',
+      category: 'Website / Web App',
+      title: 'Nirmaan Digital — Business Website',
+      desc: 'A fast, responsive business website for a digital agency with services, client stories, SEO setup and a working inquiry section.',
+      points: [
+        'Mobile-first responsive layout with clear service pages',
+        'SEO metadata, sitemap and PWA manifest setup',
+        'Working contact/enquiry flow and deployment pipeline'
       ]
     }
   };
@@ -805,9 +849,11 @@
 
     const isGoogle = normalizedSession.authMode === 'google-gmail';
     const isEmailLink = normalizedSession.authMode === 'firebase-email-link';
+    const isEmailOtp = normalizedSession.authMode === 'email-otp';
     if (otpModeBadge) {
       if (isGoogle) otpModeBadge.textContent = '✓ Google Verified';
       else if (isEmailLink) otpModeBadge.textContent = '✓ Gmail Link Verified';
+      else if (isEmailOtp) otpModeBadge.textContent = '✓ Gmail OTP Verified';
       else otpModeBadge.textContent = normalizedSession.emailVerified ? '✓ Cloud Gmail Verified' : '✓ Cloud Account';
       otpModeBadge.classList.add('verified');
     }
@@ -816,8 +862,10 @@
       submitContactBtn.textContent = 'Send Verified Message';
     }
 
-    if (isGoogle || isEmailLink) {
-      const modeTitle = isGoogle ? 'Google Sign-In Verified' : 'Passwordless Gmail Link Verified';
+    if (isGoogle || isEmailLink || isEmailOtp) {
+      const modeTitle = isGoogle
+        ? 'Google Sign-In Verified'
+        : (isEmailOtp ? 'Gmail OTP Verified' : 'Passwordless Gmail Link Verified');
       if (secAccountSummary) {
         secAccountSummary.textContent = `${modeTitle} (${normalizedSession.email}) • 15m Auto-Lock Active`;
       }
@@ -846,6 +894,7 @@
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-selected', String(active));
     });
+    if (emailOtpForm) emailOtpForm.hidden = tab !== 'email-otp';
     if (cloudRegisterForm) cloudRegisterForm.hidden = tab !== 'cloud-register';
     if (cloudLoginForm) cloudLoginForm.hidden = tab !== 'cloud-login';
     if (emailLinkForm) emailLinkForm.hidden = tab !== 'email-link';
@@ -907,6 +956,191 @@
     fill: cloudPwMeterFill
   });
 
+  const OTP_TTL_MS = 5 * 60 * 1000;
+  const OTP_RESEND_COOLDOWN_MS = 30 * 1000;
+  const OTP_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+
+  function paintOtpTimers() {
+    if (!otpState.sentTo) return;
+    const now = Date.now();
+    const remainExpire = Math.max(0, otpState.expiresAt - now);
+    const remainCooldown = Math.max(0, otpState.lastSentAt + OTP_RESEND_COOLDOWN_MS - now);
+    const mm = String(Math.floor(remainExpire / 60000)).padStart(2, '0');
+    const ss = String(Math.floor((remainExpire % 60000) / 1000)).padStart(2, '0');
+    const waitSec = Math.ceil(remainCooldown / 1000);
+
+    if (otpTimerText) {
+      if (remainExpire > 0) {
+        otpTimerText.textContent = `Code expires in ${mm}:${ss}` + (waitSec > 0 ? ` • Resend in ${waitSec}s` : ' • You can resend now');
+      } else {
+        otpTimerText.textContent = 'OTP expired — tap Resend OTP to get a fresh code.';
+      }
+    }
+    if (otpResendBtn) {
+      otpResendBtn.disabled = waitSec > 0;
+      otpResendBtn.textContent = waitSec > 0 ? `Resend (${waitSec}s)` : 'Resend OTP';
+    }
+  }
+
+  function resetOtpFlow(message = '') {
+    if (otpState.timer) {
+      clearInterval(otpState.timer);
+      otpState.timer = null;
+    }
+    otpState = { sentTo: '', mode: '', expiresAt: 0, lastSentAt: 0, timer: null };
+    if (otpCodeRow) otpCodeRow.hidden = true;
+    if (otpCodeInput) otpCodeInput.value = '';
+    if (otpPrimaryBtn) {
+      otpPrimaryBtn.disabled = false;
+      otpPrimaryBtn.textContent = 'Send Gmail OTP →';
+    }
+    if (otpResendBtn) {
+      otpResendBtn.disabled = true;
+      otpResendBtn.textContent = 'Resend OTP';
+    }
+    if (otpTimerText) otpTimerText.textContent = '';
+    setHint(otpStatus, message || 'We will email a 6-digit OTP to your Gmail. It is valid for 5 minutes.');
+  }
+
+  function startOtpTimer() {
+    if (otpState.timer) clearInterval(otpState.timer);
+    paintOtpTimers();
+    otpState.timer = setInterval(paintOtpTimers, 1000);
+  }
+
+  async function sendOtpCode(rawName, rawEmail) {
+    if (!window.OtpVerifier?.sendEmailOtp) {
+      setHint(otpStatus, 'Gmail OTP service is not loaded yet. Please refresh and try again.', 'err');
+      return false;
+    }
+    if (otpPrimaryBtn) {
+      otpPrimaryBtn.disabled = true;
+      otpPrimaryBtn.textContent = 'Sending OTP...';
+    }
+    if (otpResendBtn) otpResendBtn.disabled = true;
+    setHint(otpStatus, `Sending 6-digit OTP to ${rawEmail}...`);
+
+    try {
+      const res = await window.OtpVerifier.sendEmailOtp(rawEmail);
+      otpState.sentTo = rawEmail.toLowerCase();
+      otpState.mode = res.mode || '';
+      otpState.expiresAt = Date.now() + OTP_TTL_MS;
+      otpState.lastSentAt = Date.now();
+      if (otpCodeRow) otpCodeRow.hidden = false;
+      if (otpCodeInput) {
+        otpCodeInput.value = '';
+        otpCodeInput.focus();
+      }
+      setHint(otpStatus, res.message || `6-digit OTP sent to ${rawEmail}. Check Inbox or Spam.`, 'ok');
+      showToast('OTP sent to Gmail!');
+      startOtpTimer();
+      if (otpPrimaryBtn) otpPrimaryBtn.textContent = 'Verify OTP & Login →';
+      return true;
+    } catch (err) {
+      setHint(otpStatus, err?.message || 'Could not send OTP. Please try again.', 'err');
+      showToast(err?.message || 'OTP send failed');
+      return false;
+    } finally {
+      if (otpPrimaryBtn) {
+        otpPrimaryBtn.disabled = false;
+        otpPrimaryBtn.textContent = otpState.sentTo ? 'Verify OTP & Login →' : 'Send Gmail OTP →';
+      }
+      paintOtpTimers();
+    }
+  }
+
+  emailOtpForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!otpNameInput || !otpEmailInput || !window.OtpVerifier) return;
+    const name = otpNameInput.value.trim();
+    const rawEmail = otpEmailInput.value.trim();
+    const email = rawEmail.toLowerCase();
+
+    if (!name) {
+      setHint(otpStatus, 'Please enter your full name.', 'err');
+      otpNameInput.focus();
+      return;
+    }
+    if (!OTP_EMAIL_RE.test(rawEmail) || rawEmail.length > 254) {
+      setHint(otpStatus, 'Please enter a valid Gmail or email address.', 'err');
+      otpEmailInput.focus();
+      return;
+    }
+
+    const needsFreshCode =
+      !otpState.sentTo ||
+      otpState.sentTo !== email ||
+      Date.now() > otpState.expiresAt;
+
+    if (needsFreshCode) {
+      const cooldownLeft = otpState.lastSentAt + OTP_RESEND_COOLDOWN_MS - Date.now();
+      if (otpState.sentTo === email && cooldownLeft > 0) {
+        setHint(otpStatus, `Please wait ${Math.ceil(cooldownLeft / 1000)}s before requesting a new OTP.`, 'err');
+        return;
+      }
+      await sendOtpCode(name, rawEmail);
+      return;
+    }
+
+    const code = (otpCodeInput?.value || '').replace(/\D/g, '');
+    if (!/^\d{6}$/.test(code)) {
+      setHint(otpStatus, 'Please enter the 6-digit OTP sent to your Gmail.', 'err');
+      otpCodeInput?.focus();
+      return;
+    }
+
+    if (otpPrimaryBtn) {
+      otpPrimaryBtn.disabled = true;
+      otpPrimaryBtn.textContent = 'Verifying OTP...';
+    }
+    setHint(otpStatus, 'Verifying your Gmail OTP...');
+
+    try {
+      const res = await window.OtpVerifier.verifyEmailOtp(email, code, otpState.mode);
+      if (!res?.ok) throw new Error('Incorrect or expired OTP. Please try again.');
+      resetOtpFlow();
+      showToast(`Verified ${email}!`);
+      unlockWebsite({
+        name,
+        email,
+        uid: res.uid || null,
+        firebaseIdToken: res.firebaseIdToken || null,
+        emailVerified: true,
+        authMode: 'email-otp',
+        verificationToken: res.verificationToken || null,
+        expiresAt: Date.now() + AUTO_LOCK_MS,
+        loggedInAt: new Date().toISOString()
+      });
+    } catch (err) {
+      setHint(otpStatus, err?.message || 'OTP verification failed. Please try again.', 'err');
+      showToast(err?.message || 'OTP verification failed');
+      if (otpPrimaryBtn) {
+        otpPrimaryBtn.disabled = false;
+        otpPrimaryBtn.textContent = 'Verify OTP & Login →';
+      }
+    }
+  });
+
+  otpResendBtn?.addEventListener('click', async () => {
+    if (!otpNameInput || !otpEmailInput || !otpState.sentTo) return;
+    const waitMs = otpState.lastSentAt + OTP_RESEND_COOLDOWN_MS - Date.now();
+    if (waitMs > 0) {
+      setHint(otpStatus, `Please wait ${Math.ceil(waitMs / 1000)}s before resending OTP.`, 'err');
+      return;
+    }
+    await sendOtpCode(otpNameInput.value.trim(), otpEmailInput.value.trim());
+  });
+
+  otpCodeInput?.addEventListener('input', () => {
+    otpCodeInput.value = otpCodeInput.value.replace(/\D/g, '').slice(0, 6);
+  });
+
+  otpEmailInput?.addEventListener('input', () => {
+    if (!otpState.sentTo) return;
+    const current = otpEmailInput.value.trim().toLowerCase();
+    if (current !== otpState.sentTo) resetOtpFlow();
+  });
+
   function lockWebsite(customMsg = '') {
     currentSession = null;
     stopIdleWatcher();
@@ -924,6 +1158,7 @@
     if (senderEmailInput) senderEmailInput.value = '';
     if (senderPhoneInput) senderPhoneInput.value = '';
     updateCloudStrengthUI();
+    resetOtpFlow(customMsg || '');
     setHint(cloudRegStatus, 'Creates a Firebase Cloud account and sends a Gmail verification link.');
     setHint(emailLinkStatus, 'Sends a 1-tap passwordless sign-in link to your Gmail (free Firebase Auth).');
     setHint(
@@ -931,7 +1166,7 @@
       customMsg || 'Verified on Google Firebase Auth servers with JWT session protection.',
       customMsg ? 'err' : ''
     );
-    setSecurityTab(customMsg ? 'cloud-login' : 'cloud-register');
+    setSecurityTab('email-otp');
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
