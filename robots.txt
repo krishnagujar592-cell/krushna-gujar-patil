@@ -4,4 +4,4 @@ Allow: /docuflow-ai/
 Allow: /salon/
 Allow: /llms.txt
 
-Sitemap: https://krushna-gujar-patil.pages.dev/sitemap.xml
+Sitemap: https://website-prosonal.web.app/sitemap.xml

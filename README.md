@@ -4,10 +4,11 @@
 
 Official personal portfolio website of **Krushna Narayan Gujar Patil** (**Krushna Gujar Patil** / `@krishnagujar592-cell`), featuring Android applications, full-stack web projects, **DocuFlow AI (120+ PDF & Image Tools)**, and interactive project estimator tools.
 
-- **Live Portfolio (Primary):** https://krushna-gujar-patil.pages.dev/
+- **Live Portfolio (Primary — Firebase Hosting):** https://website-prosonal.web.app/
+- **Cloudflare Pages Mirror:** https://krushna-gujar-patil.pages.dev/
 - **GitHub Pages Mirror:** https://krishnagujar592-cell.github.io/krushna-gujar-patil/
-- **DocuFlow AI Web Studio:** https://krushna-gujar-patil.pages.dev/docuflow-ai/
-- **Customer Salon Demo:** https://krushna-gujar-patil.pages.dev/salon/
+- **DocuFlow AI Web Studio:** https://website-prosonal.web.app/docuflow-ai/
+- **Customer Salon Demo:** https://website-prosonal.web.app/salon/
 - **GitHub Profile:** https://github.com/krishnagujar592-cell
 
 ---

@@ -6,7 +6,9 @@
 - **Full Name:** Krushna Narayan Gujar Patil
 - **Role:** App Developer & Web Developer
 - **Bio:** Designs and builds reliable Android mobile applications, full-stack web apps, and intuitive user interfaces tailored for real-world users and growing businesses.
-- **Official Portfolio:** https://krushna-gujar-patil.pages.dev/
+- **Official Portfolio:** https://website-prosonal.web.app/
+- **Cloudflare Pages Mirror:** https://krushna-gujar-patil.pages.dev/
+- **GitHub Pages Mirror:** https://krishnagujar592-cell.github.io/krushna-gujar-patil/
 - **GitHub:** https://github.com/krishnagujar592-cell
 
 ## Customer Portal Features
@@ -21,6 +23,6 @@
 
 ## Flagship App
 - **DocuFlow AI (v1.1.0):** iOS Liquid Glass PDF Studio with Camera PDF Scanner, AI Assistant, Sentence-Highlighted Voice Reader, Google Sync, and 120 real on-device PDF, Image, Converter & Security tools.
-  - Web App: https://krushna-gujar-patil.pages.dev/docuflow-ai/
+  - Web App: https://website-prosonal.web.app/docuflow-ai/
   - Android APK: https://github.com/krishnagujar592-cell/docuflow-ai/releases/download/v1.1.0/DocuFlow-AI-v1.1.0.apk
   - Repository: https://github.com/krishnagujar592-cell/docuflow-ai
