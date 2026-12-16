@@ -14,6 +14,38 @@
   const serverOtpChallengeMap = new Map();
   const EMAIL_LINK_STORAGE_KEY = 'kgp_email_link_pending_v1';
   const EMAILJS_OTP_STORAGE_PREFIX = 'kgp_emailjs_otp_v1:';
+  const REDIRECT_PENDING_KEY = 'kgp_google_redirect_pending';
+  const NETWORK_TIMEOUT_MS = 12000;
+
+  function withTimeout(promise, ms, message) {
+    let timerId;
+    return Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timerId = setTimeout(() => {
+          reject(new Error(message || 'Network timeout. Please check your internet connection and try again.'));
+        }, ms);
+      })
+    ]).finally(() => clearTimeout(timerId));
+  }
+
+  async function fetchWithTimeout(url, options = {}, timeoutMs = NETWORK_TIMEOUT_MS) {
+    if (typeof AbortController === 'undefined') {
+      return withTimeout(fetch(url, options), timeoutMs, 'Network timeout. Please try again.');
+    }
+    const controller = new AbortController();
+    const timerId = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: controller.signal });
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        throw new Error('Request timed out. Please check your internet connection and retry.');
+      }
+      throw err;
+    } finally {
+      clearTimeout(timerId);
+    }
+  }
 
   function getStoredEmailOtpRecord(email) {
     let record = emailJsOtpStore.get(email) || null;
@@ -131,7 +163,7 @@
 
   async function postToAppsScript(url, payload) {
     // Use text/plain to avoid CORS OPTIONS preflight against script.google.com
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload)
@@ -157,7 +189,7 @@
     const displayName = String(rawName || '').trim() || email.split('@')[0];
     const messageText = `Your 6-digit Gmail verification OTP is: ${code} (valid for 5 minutes).`;
 
-    const res = await fetch(EMAILJS_API_URL, {
+    const res = await fetchWithTimeout(EMAILJS_API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -248,10 +280,11 @@
 
   async function ensureFirebaseAuth() {
     if (firebaseAuth && firebaseAuthMod) return { auth: firebaseAuth, mod: firebaseAuthMod };
-    const [{ initializeApp, getApps }, authMod] = await Promise.all([
-      import(FIREBASE_APP_CDN),
-      import(FIREBASE_AUTH_CDN)
-    ]);
+    const [{ initializeApp, getApps }, authMod] = await withTimeout(
+      Promise.all([import(FIREBASE_APP_CDN), import(FIREBASE_AUTH_CDN)]),
+      10000,
+      'Firebase authentication took too long to load. Please check your connection and retry.'
+    );
     const cfg = getConfig().firebaseConfig;
     const app = getApps().length ? getApps()[0] : initializeApp(cfg);
     firebaseAuth = authMod.getAuth(app);
@@ -283,6 +316,11 @@
       };
     } catch (err) {
       if (err?.code === 'auth/popup-blocked' || err?.code === 'auth/operation-not-supported-in-this-environment') {
+        try {
+          sessionStorage.setItem(REDIRECT_PENDING_KEY, '1');
+        } catch {
+          // Ignore sessionStorage errors
+        }
         await mod.signInWithRedirect(auth, provider);
         return { ok: false, redirected: true };
       }
@@ -292,9 +330,17 @@
 
   async function checkGmailRedirectResult() {
     if (!hasRealFirebaseConfig()) return null;
+    let pending = false;
+    try {
+      pending = sessionStorage.getItem(REDIRECT_PENDING_KEY) === '1';
+    } catch {
+      pending = false;
+    }
+    if (!pending) return null;
+
     try {
       const { auth, mod } = await ensureFirebaseAuth();
-      const result = await mod.getRedirectResult(auth);
+      const result = await withTimeout(mod.getRedirectResult(auth), 8000);
       if (!result || !result.user) return null;
       const user = result.user;
       const firebaseIdToken = await user.getIdToken();
@@ -308,6 +354,12 @@
       };
     } catch {
       return null;
+    } finally {
+      try {
+        sessionStorage.removeItem(REDIRECT_PENDING_KEY);
+      } catch {
+        // Ignore cleanup errors
+      }
     }
   }
 
@@ -495,9 +547,10 @@
 
   async function completeFirebaseEmailLink(rawFallbackEmail = '', rawFallbackName = '') {
     if (!hasRealFirebaseConfig()) return null;
+    const href = window.location.href;
+    if (!href.includes('oobCode=')) return null;
     try {
       const { auth, mod } = await ensureFirebaseAuth();
-      const href = window.location.href;
       if (!mod.isSignInWithEmailLink(auth, href)) return null;
 
       let pending = null;
@@ -579,7 +632,7 @@
     const baseUrl = getServerBaseUrl();
     if (baseUrl) {
       try {
-        const res = await fetch(`${baseUrl}/api/otp/send`, {
+        const res = await fetchWithTimeout(`${baseUrl}/api/otp/send`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email })
@@ -638,7 +691,7 @@
     const baseUrl = getServerBaseUrl();
     if ((activeMode === 'server-otp' || !activeMode) && baseUrl) {
       const challengeToken = serverOtpChallengeMap.get(email) || '';
-      const res = await fetch(`${baseUrl}/api/otp/verify`, {
+      const res = await fetchWithTimeout(`${baseUrl}/api/otp/verify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, code: cleanCode, challengeToken })
@@ -686,7 +739,7 @@
     const baseUrl = getServerBaseUrl();
     if (!baseUrl) return null;
 
-    const res = await fetch(`${baseUrl}/api/contact`, {
+    const res = await fetchWithTimeout(`${baseUrl}/api/contact`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
@@ -1226,7 +1279,7 @@
     const baseUrl = getServerBaseUrl();
     if (baseUrl) {
       try {
-        const res = await fetch(`${baseUrl}/api/whatsapp/send`, {
+        const res = await fetchWithTimeout(`${baseUrl}/api/whatsapp/send`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ phone, name: customerName || '' })
@@ -1259,7 +1312,7 @@
     if (activeMode === 'wa-server') {
       const baseUrl = getServerBaseUrl();
       if (!baseUrl) throw new Error('WhatsApp OTP server not reachable.');
-      const res = await fetch(`${baseUrl}/api/whatsapp/verify`, {
+      const res = await fetchWithTimeout(`${baseUrl}/api/whatsapp/verify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone, code: cleanCode })

@@ -471,8 +471,11 @@
   const otpModeBadge = document.getElementById('otpModeBadge');
   const submitContactBtn = document.getElementById('submitContactBtn');
 
+  const SESSION_PERSIST_INTERVAL_MS = 15000;
   let currentSession = null;
   let idleCheckTimer = null;
+  let lastSessionPersistAt = 0;
+  let sessionDirty = false;
 
   function setHint(el, text, kind = '') {
     if (!el) return;
@@ -480,10 +483,21 @@
     el.className = kind ? `otp-hint ${kind}` : 'otp-hint';
   }
 
+  function flushSessionActivity() {
+    if (!currentSession || !sessionDirty) return;
+    sessionDirty = false;
+    lastSessionPersistAt = Date.now();
+    storageSet(SESSION_KEY, JSON.stringify(currentSession));
+  }
+
   function touchSessionActivity() {
     if (!currentSession) return;
-    currentSession.expiresAt = Date.now() + AUTO_LOCK_MS;
-    storageSet(SESSION_KEY, JSON.stringify(currentSession));
+    const now = Date.now();
+    currentSession.expiresAt = now + AUTO_LOCK_MS;
+    sessionDirty = true;
+    if (now - lastSessionPersistAt >= SESSION_PERSIST_INTERVAL_MS) {
+      flushSessionActivity();
+    }
   }
 
   function stopIdleWatcher() {
@@ -503,6 +517,10 @@
 
   ['click', 'keydown', 'touchstart', 'scroll'].forEach((evt) => {
     window.addEventListener(evt, touchSessionActivity, { passive: true });
+  });
+  window.addEventListener('pagehide', flushSessionActivity);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushSessionActivity();
   });
 
   function prefillContactInquiry(category, summaryText) {
@@ -830,6 +848,8 @@
       accountKey: session.accountKey || session.email || session.phone
     };
     currentSession = normalizedSession;
+    lastSessionPersistAt = Date.now();
+    sessionDirty = false;
     storageSet(SESSION_KEY, JSON.stringify(normalizedSession));
 
     if (loginGate) loginGate.hidden = true;
@@ -1474,10 +1494,20 @@
     showToast('Inquiry ready to send!');
   });
 
-  // Scroll-to-top button
+  // Scroll-to-top button (rAF-throttled to avoid DOM/layout churn while scrolling)
+  let scrollRafPending = false;
+  let lastScrollBtnHidden = scrollTopBtn ? scrollTopBtn.hidden : true;
   window.addEventListener('scroll', () => {
-    if (!scrollTopBtn) return;
-    scrollTopBtn.hidden = window.scrollY < 320;
+    if (!scrollTopBtn || scrollRafPending) return;
+    scrollRafPending = true;
+    requestAnimationFrame(() => {
+      scrollRafPending = false;
+      const shouldHide = window.scrollY < 320;
+      if (shouldHide !== lastScrollBtnHidden) {
+        lastScrollBtnHidden = shouldHide;
+        scrollTopBtn.hidden = shouldHide;
+      }
+    });
   }, { passive: true });
 
   scrollTopBtn?.addEventListener('click', () => {
@@ -1505,56 +1535,69 @@
     }
   }
 
-  // Boot: handle Google Sign-In redirect callback, active session, or Login Gate
+  // Boot: restore local session immediately so returning visitors never wait on network SDKs
   (async () => {
+    const searchParams = new URLSearchParams(window.location.search);
+    const hasEmailLinkCallback = searchParams.has('oobCode');
+    let hasPendingGoogleRedirect = false;
     try {
-      const redirectResult = await window.OtpVerifier?.checkGmailRedirectResult?.();
-      if (redirectResult?.ok && redirectResult.email) {
-        unlockWebsite({
-          name: redirectResult.name || redirectResult.email.split('@')[0],
-          email: redirectResult.email,
-          uid: redirectResult.uid,
-          authMode: 'google-gmail',
-          expiresAt: Date.now() + AUTO_LOCK_MS,
-          loggedInAt: new Date().toISOString()
-        });
-        return;
-      }
+      hasPendingGoogleRedirect = sessionStorage.getItem('kgp_google_redirect_pending') === '1';
     } catch {
-      // Fall back to session check
+      hasPendingGoogleRedirect = false;
     }
 
-    try {
-      const linkResult = await window.OtpVerifier?.completeFirebaseEmailLink?.();
-      if (linkResult?.ok && linkResult.email) {
-        unlockWebsite({
-          name: linkResult.name,
-          email: linkResult.email,
-          uid: linkResult.uid,
-          firebaseIdToken: linkResult.firebaseIdToken,
-          emailVerified: true,
-          authMode: 'firebase-email-link',
-          expiresAt: Date.now() + AUTO_LOCK_MS,
-          loggedInAt: new Date().toISOString()
-        });
-        return;
+    if (hasPendingGoogleRedirect) {
+      try {
+        const redirectResult = await window.OtpVerifier?.checkGmailRedirectResult?.();
+        if (redirectResult?.ok && redirectResult.email) {
+          unlockWebsite({
+            name: redirectResult.name || redirectResult.email.split('@')[0],
+            email: redirectResult.email,
+            uid: redirectResult.uid,
+            authMode: 'google-gmail',
+            expiresAt: Date.now() + AUTO_LOCK_MS,
+            loggedInAt: new Date().toISOString()
+          });
+          return;
+        }
+      } catch {
+        // Fall back to session check
       }
-      if (linkResult?.needsEmailConfirm) {
-        lockWebsite();
-        pendingEmailLinkConfirm = true;
-        setSecurityTab('email-link');
-        if (emailLinkBtn) emailLinkBtn.textContent = 'Complete Gmail Link Login →';
-        setHint(emailLinkStatus, linkResult.error, 'err');
-        return;
+    }
+
+    if (hasEmailLinkCallback) {
+      try {
+        const linkResult = await window.OtpVerifier?.completeFirebaseEmailLink?.();
+        if (linkResult?.ok && linkResult.email) {
+          unlockWebsite({
+            name: linkResult.name,
+            email: linkResult.email,
+            uid: linkResult.uid,
+            firebaseIdToken: linkResult.firebaseIdToken,
+            emailVerified: true,
+            authMode: 'firebase-email-link',
+            expiresAt: Date.now() + AUTO_LOCK_MS,
+            loggedInAt: new Date().toISOString()
+          });
+          return;
+        }
+        if (linkResult?.needsEmailConfirm) {
+          lockWebsite();
+          pendingEmailLinkConfirm = true;
+          setSecurityTab('email-link');
+          if (emailLinkBtn) emailLinkBtn.textContent = 'Complete Gmail Link Login →';
+          setHint(emailLinkStatus, linkResult.error, 'err');
+          return;
+        }
+        if (linkResult && !linkResult.ok && linkResult.error) {
+          lockWebsite();
+          setSecurityTab('email-link');
+          setHint(emailLinkStatus, linkResult.error, 'err');
+          return;
+        }
+      } catch {
+        // Ignore link callback check failure
       }
-      if (linkResult && !linkResult.ok && linkResult.error) {
-        lockWebsite();
-        setSecurityTab('email-link');
-        setHint(emailLinkStatus, linkResult.error, 'err');
-        return;
-      }
-    } catch {
-      // Ignore link callback check failure
     }
 
     try {

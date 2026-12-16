@@ -146,7 +146,7 @@ body {
     radial-gradient(1100px 560px at 88% -12%, var(--bg-glow-2), transparent 62%),
     radial-gradient(900px 520px at -10% 8%, var(--bg-glow-1), transparent 58%),
     var(--bg);
-  background-attachment: fixed;
+  background-repeat: no-repeat;
   color: var(--text);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -404,13 +404,14 @@ textarea {
 .hero-glow {
   position: absolute;
   inset: -120px auto auto 50%;
-  transform: translateX(-50%);
+  transform: translate3d(-50%, 0, 0);
   width: min(820px, 100vw);
   height: 420px;
   background: radial-gradient(circle at 30% 40%, var(--glow-a), transparent 62%),
               radial-gradient(circle at 75% 45%, var(--glow-b), transparent 62%);
   pointer-events: none;
-  filter: blur(28px);
+  filter: blur(20px);
+  contain: layout paint;
 }
 
 .hero-grid {
@@ -561,8 +562,6 @@ textarea {
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   overflow: hidden;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 .card-topbar {
@@ -842,7 +841,7 @@ textarea {
   font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .filter-btn.active,
@@ -966,11 +965,9 @@ textarea {
   font-weight: 700;
   padding: 0.25rem 0.65rem;
   border-radius: 999px;
-  background: rgba(42, 29, 21, 0.8);
+  background: rgba(42, 29, 21, 0.88);
   color: #fffcf7;
   border: 1px solid rgba(255, 250, 243, 0.22);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
 }
 
 .project-body {
@@ -2042,29 +2039,23 @@ textarea {
   }
 }
 
-/* iOS Liquid Glass Mode + Display Controls */
+/* iOS Liquid Glass Mode + Display Controls (GPU-friendly so mobile scroll never hangs) */
 [data-glass="on"] .glass-card,
 [data-glass="on"] .login-card,
 [data-glass="on"] .modal-card,
 [data-glass="on"] .security-strip,
 [data-glass="on"] .apk-card,
 [data-glass="on"] .faq-item {
-  backdrop-filter: blur(22px) saturate(185%);
-  -webkit-backdrop-filter: blur(22px) saturate(185%);
   border-color: color-mix(in srgb, #ffffff 55%, var(--border));
   box-shadow: 0 14px 36px rgba(24, 15, 10, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.68);
   border-radius: 22px;
 }
 
+/* Keep backdrop-filter only on fixed/sticky overlay surfaces to avoid multi-pass mobile scroll jank */
 [data-glass="on"] .site-header,
-[data-glass="on"] .login-tabs,
-[data-glass="on"] .theme-select,
-[data-glass="on"] .copy-chip,
-[data-glass="on"] .social-pill,
-[data-glass="on"] .account-pill,
-[data-glass="on"] .btn {
-  backdrop-filter: blur(16px) saturate(170%);
-  -webkit-backdrop-filter: blur(16px) saturate(170%);
+[data-glass="on"] .modal-card {
+  backdrop-filter: blur(12px) saturate(145%);
+  -webkit-backdrop-filter: blur(12px) saturate(145%);
 }
 
 [data-glass="on"] .btn {
@@ -2074,6 +2065,41 @@ textarea {
 
 [data-glass="on"] .btn-xs {
   border-radius: 9px;
+}
+
+/* Defer off-screen layout/paint work for long sections */
+#features,
+#services,
+#projects,
+#client-projects,
+#my-workspace,
+#estimator,
+#faq,
+#contact {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 560px;
+}
+
+@media (max-width: 760px) {
+  .site-header,
+  [data-glass="on"] .site-header {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .hero-glow {
+    filter: blur(14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }
 
 .night-eye-overlay {
@@ -2147,9 +2173,7 @@ textarea {
 }
 
 .side-quick-dock .btn-xs {
-  backdrop-filter: blur(18px) saturate(180%);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  background: color-mix(in srgb, var(--surface-solid) 78%, transparent);
+  background: color-mix(in srgb, var(--surface-solid) 92%, transparent);
   border: 1px solid color-mix(in srgb, #ffffff 55%, var(--border));
   box-shadow: 0 8px 20px rgba(24, 15, 10, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }
@@ -2210,8 +2234,6 @@ textarea {
 }
 
 [data-glass="on"] .feature-card {
-  backdrop-filter: blur(22px) saturate(185%);
-  -webkit-backdrop-filter: blur(22px) saturate(185%);
   border-color: color-mix(in srgb, #ffffff 55%, var(--border));
   box-shadow: 0 14px 36px rgba(24, 15, 10, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.68);
 }
