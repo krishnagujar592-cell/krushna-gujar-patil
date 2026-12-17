@@ -1,6 +1,6 @@
 # Krushna Narayan Gujar Patil
 
-> App Developer & Web Developer crafting fast Android mobile apps, AI-powered PDF utilities, and modern responsive websites.
+> App Developer & Web Developer crafting fast Android mobile apps and modern responsive websites.
 
 ## Identity & Role
 - **Full Name:** Krushna Narayan Gujar Patil
@@ -17,13 +17,6 @@
 - Built-in AI Customer Help Assistant (English, Marathi, Romanized Marathi)
 - Smart project cost & timeline estimator
 - Saved projects workspace with JSON export
-- Official apps & tools: Krushna Tools (Web App / PWA) and Krushna Portfolio App
+- Official Android app: Krushna Portfolio App
 - Customer projects showcase: Glow & Grace Hair Studio (/salon/), Sai Dreams World Tours & Travels, Nirmaan Digital
 - Direct contact: WhatsApp +919673911067, Phones +919373531067 / +919673911067, Gmail krushnagujar55@gmail.com, Shirdi, Maharashtra, India
-
-## Flagship App
-- **Krushna Tools (v2.0):** A private, client-side browser utility hub with 17 tools — PDF merge/split/organize/text-reader/creator, Markdown text editor with diff checker, word counter, audio trimmer, voice recorder, image compressor/converter, QR/slug/Base64 helper, unit, tip & percentage calculators, and password generator. Works as an installable PWA with a light/dark Linear-style UI.
-  - Web App: https://website-prosonal.web.app/krushna-tools/
-  - GitHub Pages: https://krishnagujar592-cell.github.io/krushna-tools/
-  - Cloudflare Mirror: https://krushna-gujar-patil.pages.dev/krushna-tools/
-  - Repository: https://github.com/krishnagujar592-cell/krushna-tools

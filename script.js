@@ -325,17 +325,6 @@
 
   // Project details catalog
   const PROJECT_DETAILS = {
-    'krushna-tools': {
-      type: 'Web App • PWA • Live',
-      category: 'Web App Development',
-      title: 'Krushna Tools — Browser Utility Hub',
-      desc: 'A clean, Linear-inspired browser workspace with 17 private tools for PDF, text, audio, image and everyday utilities. Works offline as an installable PWA.',
-      points: [
-        'PDF Tools: Merge, Split & Extract, Rotate & Organize, Text Reader, Image/Text to PDF',
-        'Text & Media: Markdown editor with transforms and diff checker, word counter, audio trimmer, voice recorder',
-        'Image & Utilities: Compressor/resizer, JPG/PNG/WebP converter, QR generator, unit, tip & percentage calculators, password generator — 100% on-device'
-      ]
-    },
     smartshop: {
       type: 'Mobile App • Sample Showcase',
       category: 'Mobile App Development',
