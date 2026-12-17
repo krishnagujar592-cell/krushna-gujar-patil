@@ -28,7 +28,7 @@
     whatsapp: 'https://wa.me/919673911067',
     email: 'krushnagujar55@gmail.com',
     location: 'Shirdi, Maharashtra, India',
-    site: 'https://krushna-gujar-patil.pages.dev/',
+    site: 'https://website-prosonal.web.app/',
     toolsWeb: 'krushna-tools/',
     toolsRepo: 'https://github.com/krishnagujar592-cell/krushna-tools',
     portfolioApk:
@@ -428,11 +428,11 @@ Tumchi theme choice ya device var save rahte.`,
 तुमची theme choice या device वर save राहते.`
       },
       hosting: {
-        en: `This website is live on Cloudflare Pages (https://krushna-gujar-patil.pages.dev/) and mirrored on GitHub Pages. SEO setup includes title/description, Open Graph, JSON-LD (Person, FAQ, SoftwareApplication), sitemap.xml, robots.txt, llms.txt and Google Search Console verification.
+        en: `This website is live on Firebase Hosting (https://website-prosonal.web.app/) and mirrored on GitHub Pages and Cloudflare Pages. SEO setup includes title/description, Open Graph, JSON-LD (Person, FAQ, SoftwareApplication), sitemap.xml, robots.txt, llms.txt and Google Search Console verification.
 A .org custom domain is not connected yet — it needs domain purchase + DNS/Cloudflare custom-domain setup. Guaranteed #1 ranking on Google is not possible, but strong on-page SEO, fast hosting and Search Console submission are ready.`,
-        mr: `Hi website Cloudflare Pages var live aahe (https://krushna-gujar-patil.pages.dev/) ani GitHub Pages var mirror aahe. SEO setup madhe title/description, Open Graph, JSON-LD, sitemap.xml, robots.txt, llms.txt ani Google Search Console verification aahe.
+        mr: `Hi website Firebase Hosting var live aahe (https://website-prosonal.web.app/) ani GitHub Pages + Cloudflare Pages var mirror aahe. SEO setup madhe title/description, Open Graph, JSON-LD, sitemap.xml, robots.txt, llms.txt ani Google Search Console verification aahe.
 .org custom domain ajun connect kelela nahi — tyasathi domain kharadun DNS/Cloudflare custom domain set karave lagel. Google var #1 rank guarantee shakya nahi, pan strong on-page SEO, fast hosting ani Search Console submit ready aahe.`,
-        mrDev: `ही website Cloudflare Pages वर live आहे (https://krushna-gujar-patil.pages.dev/) आणि GitHub Pages वर mirror आहे. SEO setup मध्ये title/description, Open Graph, JSON-LD, sitemap.xml, robots.txt, llms.txt आणि Google Search Console verification आहे.
+        mrDev: `ही website Firebase Hosting वर live आहे (https://website-prosonal.web.app/) आणि GitHub Pages + Cloudflare Pages वर mirror आहे. SEO setup मध्ये title/description, Open Graph, JSON-LD, sitemap.xml, robots.txt, llms.txt आणि Google Search Console verification आहे.
 .org custom domain अजून connect केलेला नाही — त्यासाठी domain खरेदी करून DNS/Cloudflare custom domain सेट करावे लागेल. Google वर #1 rank ची हमी शक्य नाही, पण strong on-page SEO, fast hosting आणि Search Console submit तयार आहे.`
       },
       payment: {

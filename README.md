@@ -27,7 +27,7 @@ Official personal portfolio website of **Krushna Narayan Gujar Patil** (**Krushn
 
 ## Featured Projects
 
-- **Krushna Tools** (`krushna-tools/`) — private browser utility hub with 17 PDF, text, audio, image and everyday tools, installable PWA ([Repo](https://github.com/krishnagujar592-cell/krushna-tools) · [Live](https://krushna-gujar-patil.pages.dev/krushna-tools/)).
+- **Krushna Tools** (`krushna-tools/`) — private browser utility hub with 17 PDF, text, audio, image and everyday tools, installable PWA ([Repo](https://github.com/krishnagujar592-cell/krushna-tools) · [Live](https://website-prosonal.web.app/krushna-tools/)).
 - **Krushna Portfolio App** — Android companion app ([Repo](https://github.com/krishnagujar592-cell/krushna-portfolio-app)).
 - **Krushna Music App** — Offline Android music player with playlists, folders, equalizer, and sleep timer ([Repo](https://github.com/krishnagujar592-cell/krushna-music-app)).
 
