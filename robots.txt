@@ -1,6 +1,6 @@
 User-agent: *
 Allow: /
-Allow: /docuflow-ai/
+Allow: /krushna-tools/
 Allow: /salon/
 Allow: /llms.txt
 

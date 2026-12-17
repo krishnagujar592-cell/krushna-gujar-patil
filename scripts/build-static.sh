@@ -32,5 +32,5 @@ STATIC_FILES=(
 )
 
 cp "${STATIC_FILES[@]}" dist/
-cp -R docuflow-ai dist/
+cp -R krushna-tools dist/
 cp -R salon dist/

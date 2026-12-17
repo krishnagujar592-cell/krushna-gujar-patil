@@ -29,9 +29,8 @@
     email: 'krushnagujar55@gmail.com',
     location: 'Shirdi, Maharashtra, India',
     site: 'https://krushna-gujar-patil.pages.dev/',
-    docuflowWeb: 'docuflow-ai/',
-    docuflowApk:
-      'https://github.com/krishnagujar592-cell/docuflow-ai/releases/download/v1.1.0/DocuFlow-AI-v1.1.0.apk',
+    toolsWeb: 'krushna-tools/',
+    toolsRepo: 'https://github.com/krishnagujar592-cell/krushna-tools',
     portfolioApk:
       'https://github.com/krishnagujar592-cell/krushna-portfolio-app/releases/download/v1.0/Krushna-Portfolio-v1.0.apk'
   };
@@ -117,7 +116,7 @@
       {
         id: 'downloads',
         patterns: [
-          /\b(download|apk|install|android app|portfolio app|music app|zip file|play store|docuflow ai)\b/i
+          /\b(download|apk|install|android app|portfolio app|music app|zip file|play store|krushna tools)\b/i
         ]
       },
       {
@@ -204,7 +203,7 @@
     if (/\b(salon|glow|grace|sai dreams|nirmaan)\b/i.test(t)) {
       scores.projects = (scores.projects || 0) + 2;
     }
-    if (/\b(docuflow|apk|download|install)\b/i.test(t)) {
+    if (/\b(krushna tools|pdf tools|apk|download|install)\b/i.test(t)) {
       scores.downloads = (scores.downloads || 0) + 2;
     }
     if (/\b(\.org|custom domain|domain kharad|domain buy|google rank|rank 1|number 1)\b/i.test(t)) {
@@ -359,34 +358,34 @@ Tumchya surakshe sathi: Krushna tumcha Gmail OTP, bank OTP kiwa card PIN kadhi v
 • Glow & Grace Hair Studio (Shirdi) — salon website with services, gallery, WhatsApp booking & UPI advance
 • Sai Dreams World Tours & Travels — travel packages, enquiry/booking flow, admin dashboard & PostgreSQL
 • Nirmaan Digital — responsive business website with SEO & inquiry section
-• Featured products: DocuFlow AI (120 tools), SmartShop, Business Portal, Expense Tracker and Booking Site
+• Featured products: Krushna Tools (17 PDF, text, audio, image & utilities), SmartShop, Business Portal, Expense Tracker and Booking Site
 Login to save any project with "☆ Save" to My Saved Projects.`,
         mr: `Customer projects ani featured work:
 • Glow & Grace Hair Studio (Shirdi) — salon website: services, gallery, WhatsApp booking ani UPI advance
 • Sai Dreams World Tours & Travels — travel packages, enquiry/booking flow, admin dashboard ani PostgreSQL
 • Nirmaan Digital — responsive business website: SEO ani inquiry section
-• Featured products: DocuFlow AI (120 tools), SmartShop, Business Portal, Expense Tracker ani Booking Site
+• Featured products: Krushna Tools (17 PDF, text, audio, image & utilities), SmartShop, Business Portal, Expense Tracker ani Booking Site
 Login karke "☆ Save" tap kara — project My Saved Projects madhe save hoil.`,
         mrDev: `Customer projects आणि featured work:
 • Glow & Grace Hair Studio (Shirdi) — salon website: services, gallery, WhatsApp booking आणि UPI advance
 • Sai Dreams World Tours & Travels — travel packages, enquiry/booking flow, admin dashboard आणि PostgreSQL
 • Nirmaan Digital — responsive business website: SEO आणि inquiry section
-• Featured products: DocuFlow AI (120 tools), SmartShop, Business Portal, Expense Tracker आणि Booking Site
+• Featured products: Krushna Tools (17 PDF, text, audio, image & utilities), SmartShop, Business Portal, Expense Tracker आणि Booking Site
 Login करून "☆ Save" टॅप करा — project My Saved Projects मध्ये save होईल.`
       },
       downloads: {
-        en: `Official Android apps:
-• DocuFlow AI v1.1.0 APK (3.6 MB) — 120 PDF/image tools, camera scanner & AI assistant. Live web app also available at /docuflow-ai/.
+        en: `Official apps & tools:
+• Krushna Tools (Web App / PWA) — 17 private PDF, text, audio, image & utility tools. Open /krushna-tools/.
 • Krushna Portfolio App v1.4 APK (3.0 MB) — Liquid Glass portfolio, QR business card & client notes.
-Open the "Download App" section, tap Download APK, then allow install from your browser if Android asks.`,
-        mr: `Official Android apps:
-• DocuFlow AI v1.1.0 APK (3.6 MB) — 120 PDF/image tools, camera scanner ani AI assistant. Live web app /docuflow-ai/ var pan aahe.
+Open the "Apps & Tools" section to launch Krushna Tools or download the APK and allow install from your browser if Android asks.`,
+        mr: `Official apps & tools:
+• Krushna Tools (Web App / PWA) — 17 private PDF, text, audio, image & utility tools. Open /krushna-tools/.
 • Krushna Portfolio App v1.4 APK (3.0 MB) — Liquid Glass portfolio, QR business card ani client notes.
-"Download App" section ughada, "Download APK" dabaa, Android ne vicharlyas "Allow from this source" deun Install kara.`,
-        mrDev: `Official Android apps:
-• DocuFlow AI v1.1.0 APK (3.6 MB) — 120 PDF/image tools, camera scanner आणि AI assistant. Live web app /docuflow-ai/ वरही आहे.
+"Apps & Tools" section ughada, Krushna Tools launch kara kinva APK download kara, Android ne vicharlyas "Allow from this source" deun Install kara.`,
+        mrDev: `Official apps & tools:
+• Krushna Tools (Web App / PWA) — 17 private PDF, text, audio, image & utility tools. Open /krushna-tools/.
 • Krushna Portfolio App v1.4 APK (3.0 MB) — Liquid Glass portfolio, QR business card आणि client notes.
-"Download App" section उघडा, "Download APK" दाबा, Android ने विचारल्यास "Allow from this source" देऊन Install करा.`
+"Apps & Tools" section उघडा, Krushna Tools launch करा किंवा APK download करा, Android ने विचारल्यास "Allow from this source" देऊन Install करा.`
       },
       workspace: {
         en: `After login, you get a personal customer workspace:
@@ -451,7 +450,7 @@ Surakshesathi tumcha Gmail OTP, bank OTP kiwa card PIN konalahi share karu naka.
 3) AI customer assistant (24×7)
 4) Smart cost estimator
 5) Saved projects workspace with JSON export
-6) Official Android apps (DocuFlow AI & Portfolio App)
+6) Official apps & tools (Krushna Tools & Portfolio App)
 7) Direct WhatsApp, call & email support`,
         mr: `Customers sathi 7 features:
 1) Gmail OTP secure login
@@ -459,7 +458,7 @@ Surakshesathi tumcha Gmail OTP, bank OTP kiwa card PIN konalahi share karu naka.
 3) AI customer assistant (24×7)
 4) Smart cost estimator
 5) Saved projects workspace with JSON export
-6) Official Android apps (DocuFlow AI & Portfolio App)
+6) Official apps & tools (Krushna Tools & Portfolio App)
 7) Direct WhatsApp, call & email support`,
         mrDev: `Customers साठी 7 features:
 1) Gmail OTP secure login
@@ -467,7 +466,7 @@ Surakshesathi tumcha Gmail OTP, bank OTP kiwa card PIN konalahi share karu naka.
 3) AI customer assistant (24×7)
 4) Smart cost estimator
 5) Saved projects workspace with JSON export
-6) Official Android apps (DocuFlow AI & Portfolio App)
+6) Official apps & tools (Krushna Tools & Portfolio App)
 7) Direct WhatsApp, call आणि email support`
       },
       servicesFallback: {
@@ -480,17 +479,17 @@ Surakshesathi tumcha Gmail OTP, bank OTP kiwa card PIN konalahi share karu naka.
         en: `Krushna Narayan Gujar Patil is an App Developer & Web Developer from Shirdi, Maharashtra.
 • Apps: Android (Kotlin/Java), Flutter, React Native
 • Web: HTML/CSS/JS, React/Next.js, Node.js, Firebase, SQL
-• Built: DocuFlow AI, Krushna Portfolio App, Krushna Music App and customer websites/platforms
+• Built: Krushna Tools, Krushna Portfolio App, Krushna Music App and customer websites/platforms
 • Workflow: clean UI, mobile-first performance, direct communication and deployment support`,
         mr: `Krushna Narayan Gujar Patil heal Shirdi, Maharashtra che App Developer & Web Developer aahet.
 • Apps: Android (Kotlin/Java), Flutter, React Native
 • Web: HTML/CSS/JS, React/Next.js, Node.js, Firebase, SQL
-• Built: DocuFlow AI, Krushna Portfolio App, Krushna Music App ani customer websites/platforms
+• Built: Krushna Tools, Krushna Portfolio App, Krushna Music App ani customer websites/platforms
 • Workflow: clean UI, mobile-first performance, direct communication ani deployment support`,
         mrDev: `क्रुष्णा नारायण गुजर पाटील हे Shirdi, Maharashtra चे App Developer & Web Developer आहेत.
 • Apps: Android (Kotlin/Java), Flutter, React Native
 • Web: HTML/CSS/JS, React/Next.js, Node.js, Firebase, SQL
-• Built: DocuFlow AI, Krushna Portfolio App, Krushna Music App आणि customer websites/platforms
+• Built: Krushna Tools, Krushna Portfolio App, Krushna Music App आणि customer websites/platforms
 • Workflow: clean UI, mobile-first performance, direct communication आणि deployment support`
       },
       contact: {
@@ -581,9 +580,9 @@ Direct मदतीसाठी: WhatsApp +919673911067 किंवा krushnag
         break;
       case 'downloads':
         actions = [
-          scrollAction(pick(lang, 'Open Downloads', 'Downloads Ughad', 'Downloads उघडा'), '#download-app'),
-          { label: 'DocuFlow APK', href: CONTACT.docuflowApk },
-          { label: pick(lang, 'DocuFlow Web App', 'DocuFlow Web App', 'DocuFlow Web App'), href: CONTACT.docuflowWeb }
+          scrollAction(pick(lang, 'Open Apps & Tools', 'Apps & Tools Ughad', 'Apps & Tools उघडा'), '#download-app'),
+          { label: 'Krushna Tools', href: CONTACT.toolsWeb },
+          { label: pick(lang, 'Krushna Tools GitHub', 'Krushna Tools GitHub', 'Krushna Tools GitHub'), href: CONTACT.toolsRepo }
         ];
         break;
       case 'workspace':

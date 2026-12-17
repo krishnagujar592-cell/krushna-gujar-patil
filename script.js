@@ -325,15 +325,15 @@
 
   // Project details catalog
   const PROJECT_DETAILS = {
-    docuflow: {
-      type: 'PDF & AI Studio • Live App',
-      category: 'Mobile App Development',
-      title: 'DocuFlow AI — PDF, Scanner & 120 Tools',
-      desc: 'An iOS 26 Liquid Glass PDF Studio featuring 120 real on-device tools, multi-page Camera Scanner, Sentence-Highlighted Audio Reader, Google Sign-In/Drive Sync, and Gemini AI Assistant.',
+    'krushna-tools': {
+      type: 'Web App • PWA • Live',
+      category: 'Web App Development',
+      title: 'Krushna Tools — Browser Utility Hub',
+      desc: 'A clean, Linear-inspired browser workspace with 17 private tools for PDF, text, audio, image and everyday utilities. Works offline as an installable PWA.',
       points: [
-        '45 PDF Pro Tools: Merge, Split, Compress, Booklet Fold, Bates Numbering, Sign, Redact, Dark Mode PDF',
-        '25 Image Studio + 20 Document Converters (Invoice, Resume, Certificate, Markdown, CSV, ZIP)',
-        'Smart Camera PDF Scanner, AI Summarizer/OCR, QR/UPI Poster & AES-256 Encryption — hosted at /docuflow-ai/'
+        'PDF Tools: Merge, Split & Extract, Rotate & Organize, Text Reader, Image/Text to PDF',
+        'Text & Media: Markdown editor with transforms and diff checker, word counter, audio trimmer, voice recorder',
+        'Image & Utilities: Compressor/resizer, JPG/PNG/WebP converter, QR generator, unit, tip & percentage calculators, password generator — 100% on-device'
       ]
     },
     smartshop: {

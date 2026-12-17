@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F8FAFC">
+  <meta name="description" content="A private, fast workspace for PDFs, text, audio, images and everyday tools.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://website-prosonal.web.app/krushna-tools/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Krushna Tools — Useful tools, thoughtfully made">
+  <meta property="og:description" content="A private, fast workspace for PDFs, text, audio, images and everyday tools.">
+  <meta property="og:url" content="https://website-prosonal.web.app/krushna-tools/">
+  <title>Krushna Tools — Useful tools, thoughtfully made</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <link rel="stylesheet" href="src/styles.css">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script type="module" src="src/main.js"></script>
+</head>
+<body>
+  <script>try{var t=localStorage.getItem('krushna-tools-theme');if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.body.classList.add('dark')}catch(e){}</script>
+  <div class="app-shell" id="app">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" aria-label="Krushna Tools home"><span class="brand-mark">K</span><span>Krushna <b>Tools</b></span></a>
+      <div class="side-label">Workspace</div>
+      <nav class="side-nav" aria-label="Categories">
+        <button class="nav-item active" data-category="All" data-tone="indigo"><span class="nav-icon">⌂</span>All tools <span class="nav-count">17</span></button>
+        <button class="nav-item" data-category="PDF Tools" data-tone="rose"><span class="nav-icon">▤</span>PDF tools</button>
+        <button class="nav-item" data-category="Text Editor" data-tone="blue"><span class="nav-icon">T</span>Text editor</button>
+        <button class="nav-item" data-category="Audio & Media" data-tone="violet"><span class="nav-icon">◖</span>Audio & media</button>
+        <button class="nav-item" data-category="Image Tools" data-tone="emerald"><span class="nav-icon">▧</span>Image tools</button>
+        <button class="nav-item" data-category="Utilities" data-tone="amber"><span class="nav-icon">⌘</span>Utilities</button>
+      </nav>
+      <div class="sidebar-bottom"><div class="privacy-card"><span class="privacy-icon">◈</span><div><strong>Your files stay yours</strong><p>Everything runs on this device.</p></div></div><div class="side-foot">Krushna Tools <span>v2.0</span></div></div>
+    </aside>
+    <div class="main-column">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobileMenu" aria-label="Open menu">☰</button>
+        <div class="breadcrumbs" id="breadcrumbs"><span>Workspace</span><i>/</i><b>All tools</b></div>
+        <div class="top-actions"><label class="search-box" for="globalSearch"><span class="search-icon">⌕</span><input id="globalSearch" type="search" placeholder="Search tools..." autocomplete="off"><kbd>/</kbd></label><button class="palette-shortcut" id="openPalette" aria-label="Open command palette">⌘ K</button><button class="theme-toggle" id="themeToggle" aria-label="Switch to dark mode" title="Toggle theme">☾</button><span class="avatar-mini">K</span></div>
+      </header>
+      <main id="view" tabindex="-1"></main>
+      <footer class="app-footer"><span>Krushna Tools <span class="footer-dot">·</span> Simple tools, thoughtfully made.</span><span class="local-badge"><i></i> Files are processed locally</span></footer>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+  <div id="commandPalette" class="palette-backdrop hidden" role="dialog" aria-modal="true" aria-label="Command palette"><section class="command-palette"><div class="palette-search"><span>⌕</span><input id="paletteSearch" type="search" placeholder="Search or jump to a tool…" autocomplete="off"><kbd>ESC</kbd></div><div class="palette-hint">TOOLS <span>↑ ↓ navigate · Enter open</span></div><div id="paletteResults" class="palette-results"></div></section></div>
+  <script>if('serviceWorker' in navigator && location.protocol.startsWith('http')) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));</script>
+</body>
+</html>
