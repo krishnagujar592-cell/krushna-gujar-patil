@@ -4,10 +4,10 @@
 
 Official personal portfolio website of **Krushna Narayan Gujar Patil** (**Krushna Gujar Patil** / `@krishnagujar592-cell`), featuring Android applications, full-stack web projects, and interactive project estimator tools.
 
-- **Live Portfolio (Primary — Firebase Hosting):** https://website-prosonal.web.app/
+- **Live Portfolio (Primary — GitHub Pages):** https://krishnagujar592-cell.github.io/krushna-gujar-patil/
+- **Firebase Hosting Mirror:** https://website-prosonal.web.app/
 - **Cloudflare Pages Mirror:** https://krushna-gujar-patil.pages.dev/
-- **GitHub Pages Mirror:** https://krishnagujar592-cell.github.io/krushna-gujar-patil/
-- **Customer Salon Demo:** https://website-prosonal.web.app/salon/
+- **Customer Salon Demo:** https://krishnagujar592-cell.github.io/krushna-gujar-patil/salon/
 - **GitHub Profile:** https://github.com/krishnagujar592-cell
 
 ---
