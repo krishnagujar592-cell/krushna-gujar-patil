@@ -1362,6 +1362,281 @@ body[data-open="true"] .status-dot {
   margin: 9px 0 0;
 }
 
+/* ---------- phone OTP verification ---------- */
+
+.verify-panel {
+  margin: 0 0 16px;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #faf5ec;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.verify-panel[data-state="verified"] {
+  background: #f1f7ee;
+  border-color: #ccdfc4;
+}
+
+.verify-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.verify-icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--terra-soft);
+  color: var(--terra);
+}
+
+.verify-icon .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.verify-panel[data-state="verified"] .verify-icon {
+  background: #dcebd5;
+  color: #3f6b3c;
+}
+
+.verify-copy {
+  min-width: 0;
+}
+
+.verify-title {
+  margin: 1px 0 2px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+.verify-sub {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.verify-step {
+  margin-top: 11px;
+}
+
+.verify-step[hidden] {
+  display: none !important;
+}
+
+.verify-send {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.verify-btn {
+  padding: 10px 17px;
+  font-size: 12px;
+  flex: none;
+  min-height: 44px;
+}
+
+.verify-note {
+  flex: 1 1 190px;
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.verify-legal {
+  margin: 9px 0 0;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.verify-legal a {
+  color: var(--ink-2);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.otp-entry-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.otp-field {
+  flex: 1 1 150px;
+}
+
+.otp-field input {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-align: center;
+  padding-inline: 8px;
+}
+
+.otp-field input::placeholder {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+.otp-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  margin-top: 9px;
+}
+
+.otp-sent-to {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.otp-meta-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.otp-meta .text-link,
+.verify-done .text-link {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  padding: 4px 0;
+}
+
+.text-link:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  color: var(--muted);
+  gap: 4px;
+}
+
+.otp-error {
+  margin-top: 8px;
+}
+
+.verify-done {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.verify-done-icon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #dcebd5;
+  color: #3f6b3c;
+}
+
+.verify-done-icon .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.verify-done-copy {
+  flex: 1 1 150px;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.verify-done-copy strong {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #355f32;
+}
+
+.verify-done-copy small {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.verify-done .text-link {
+  color: var(--ink-2);
+}
+
+.field input[readonly] {
+  background: #f4efe6;
+  cursor: default;
+}
+
+.field input.is-verified {
+  border-color: #b9d3b0;
+  background: #f7fbf5;
+}
+
+.otp-gate {
+  color: var(--terra-2);
+  font-weight: 700;
+  margin-top: 8px;
+}
+
+.btn:disabled,
+.btn:disabled:hover {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.btn-primary:disabled:hover {
+  background: var(--terra);
+}
+
+.btn-dark:disabled:hover {
+  background: var(--ink);
+}
+
+.btn-outline:disabled:hover {
+  background: transparent;
+  color: var(--ink);
+  border-color: #d3c3ae;
+}
+
+/* Hide the floating reCAPTCHA badge; the attribution is shown in the OTP panel. */
+.grecaptcha-badge {
+  visibility: hidden !important;
+}
+
+@media (max-width: 480px) {
+  .verify-send {
+    align-items: stretch;
+  }
+
+  .verify-send .verify-btn,
+  .otp-entry-row .verify-btn {
+    width: 100%;
+  }
+
+  .verify-note {
+    flex-basis: 100%;
+  }
+}
+
 .booking-success {
   text-align: center;
   padding: 12px 0 4px;

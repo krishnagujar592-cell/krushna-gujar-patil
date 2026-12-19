@@ -157,6 +157,25 @@ const MR = {
   "book.submit": "WhatsApp वर कन्फर्म करा",
   "book.note":
     "यामुळे तुमची विनंती घेऊन WhatsApp उघडेल. कामाच्या वेळेत 15 मिनिटांत उत्तर देतो.",
+  "otp.title": "मोबाइल नंबर व्हेरिफाय करा",
+  "otp.sub":
+    "वरील 10 अंकी मोबाइल नंबर टाका. आम्ही SMS ने 6 अंकी OTP पाठवू. बुकिंगसाठी व्हेरिफिकेशन आवश्यक आहे.",
+  "otp.send": "OTP पाठवा",
+  "otp.sending": "OTP पाठवत आहे…",
+  "otp.note":
+    "SMS चार्जेस लागू शकतात. पुढे जाताना तुम्ही व्हेरिफिकेशन कोड मिळण्यास संमती देता.",
+  "otp.legal":
+    "reCAPTCHA संरक्षण. <a href=\"https://policies.google.com/privacy\" target=\"_blank\" rel=\"noopener\">Privacy Policy</a> आणि <a href=\"https://policies.google.com/terms\" target=\"_blank\" rel=\"noopener\">Terms</a> लागू.",
+  "otp.codeLabel": "6 अंकी OTP टाका",
+  "otp.codePh": "6 अंकी कोड",
+  "otp.verify": "व्हेरिफाय करा",
+  "otp.verifying": "व्हेरिफाय करत आहे…",
+  "otp.sentTo": "{phone} वर OTP पाठवला",
+  "otp.resend": "OTP पुन्हा पाठवा",
+  "otp.resendIn": "{seconds} सेकंदांनी पुन्हा पाठवा",
+  "otp.change": "नंबर बदला",
+  "otp.verified": "मोबाइल नंबर व्हेरिफाय झाला",
+  "otp.gate": "बुकिंग सुरू करण्यासाठी वरील मोबाइल नंबर व्हेरिफाय करा.",
   "stylist.any": "कोणताही स्टायलिस्ट",
   "stylist.shruti": "श्रुती — सिनियर स्टायलिस्ट",
   "stylist.aarti": "आरती — कलर स्पेशालिस्ट",
@@ -308,6 +327,18 @@ const MR = {
   "err.time": "कृपया वेळ निवडा.",
   "err.timePast": "वेळ झाली आहे. नंतरची वेळ निवडा.",
   "err.consent": "कृपया संमतीचा बॉक्स टिक करा.",
+  "err.otpRequired": "बुकिंगपूर्वी कृपया मोबाइल नंबर OTP ने व्हेरिफाय करा.",
+  "err.otpCode": "मोबाइलवर पाठवलेला 6 अंकी OTP टाका.",
+  "err.otpInvalid": "OTP चूक आहे. कृपया SMS तपासून पुन्हा प्रयत्न करा.",
+  "err.otpExpired": "OTP ची मुदत संपली आहे. कृपया नवीन OTP पाठवा.",
+  "err.otpTooMany": "खूप प्रयत्न झाले. काही मिनिटांनी पुन्हा प्रयत्न करा.",
+  "err.otpQuota": "सध्या SMS मर्यादा संपली आहे. नंतर प्रयत्न करा किंवा WhatsApp वर संपर्क करा.",
+  "err.otpNotEnabled": "फोन OTP अजून सुरू नाही. कृपया सध्या WhatsApp वर बुकिंग करा.",
+  "err.otpDomain": "या वेबसाइट पत्त्यावर OTP अजून उपलब्ध नाही. कृपया सध्या WhatsApp वर बुकिंग करा.",
+  "err.otpCaptcha": "व्हेरिफिकेशन तपासणी अयशस्वी झाली. कृपया पेज रिफ्रेश करून पुन्हा प्रयत्न करा.",
+  "err.otpUnavailable": "OTP सेवा लोड झाली नाही. इंटरनेट कनेक्शन तपासून पुन्हा प्रयत्न करा.",
+  "err.otpFailed": "OTP प्रक्रिया पूर्ण झाली नाही. कृपया पुन्हा प्रयत्न करा किंवा WhatsApp वर संपर्क करा.",
+  "err.network": "इंटरनेट कनेक्शन तपासा आणि पुन्हा प्रयत्न करा.",
 
   "summary.name": "नाव",
   "summary.service": "सेवा",
@@ -319,6 +350,7 @@ const MR = {
   "toast.copied": "UPI आयडी कॉपी झाली",
   "toast.service": "सेवा निवडली — फॉर्म पूर्ण करा",
   "toast.lang": "भाषा बदलली",
+  "toast.otpVerified": "मोबाइल नंबर व्हेरिफाय झाला",
 
   "meta.title": "ग्लो & ग्रेस हेअर स्टुडिओ — शिर्डीत हेअरकट, कलर आणि ब्राइडल",
   "meta.desc":
@@ -346,6 +378,26 @@ const EN_EXTRA = {
   "err.time": "Please choose a time.",
   "err.timePast": "That slot has passed. Pick a later time.",
   "err.consent": "Please tick the consent box.",
+  "otp.send": "Send OTP",
+  "otp.sending": "Sending OTP…",
+  "otp.verify": "Verify",
+  "otp.verifying": "Verifying…",
+  "otp.sentTo": "OTP sent to {phone}",
+  "otp.resend": "Resend OTP",
+  "otp.resendIn": "Resend in {seconds}s",
+  "err.otpRequired": "Verify your mobile number with OTP before booking.",
+  "err.otpCode": "Enter the 6-digit OTP sent to your mobile.",
+  "err.otpInvalid": "That OTP is incorrect. Check the SMS and try again.",
+  "err.otpExpired": "This OTP has expired. Please resend a new OTP.",
+  "err.otpTooMany": "Too many attempts. Please wait a few minutes and try again.",
+  "err.otpQuota": "SMS limit reached right now. Try again later or message us on WhatsApp.",
+  "err.otpNotEnabled": "Phone OTP is not enabled yet. Please book on WhatsApp for now.",
+  "err.otpDomain": "OTP is not allowed on this website address yet. Please book on WhatsApp for now.",
+  "err.otpCaptcha": "Verification check failed. Please refresh the page and try again.",
+  "err.otpUnavailable":
+    "Could not load the OTP service. Check your internet connection and try again.",
+  "err.otpFailed": "OTP failed. Please try again or message us on WhatsApp.",
+  "err.network": "Check your internet connection and try again.",
   "summary.name": "Name",
   "summary.service": "Service",
   "summary.date": "Date",
@@ -355,6 +407,7 @@ const EN_EXTRA = {
   "toast.copied": "UPI ID copied",
   "toast.service": "Service selected — finish the form",
   "toast.lang": "Language switched",
+  "toast.otpVerified": "Mobile number verified",
   "pay.demo": "Demo UPI ID — replace it in script.js before taking real payments.",
 };
 
@@ -403,6 +456,22 @@ const els = {
   lightboxClose: $("#lightboxClose"),
   year: $("#year"),
   bookingCard: $(".booking-card"),
+  otpPanel: $("#otpPanel"),
+  otpSendRow: $("#otpSendRow"),
+  otpConfirmRow: $("#otpConfirmRow"),
+  otpVerifiedRow: $("#otpVerifiedRow"),
+  sendOtpBtn: $("#sendOtpBtn"),
+  sendOtpLabel: $("#sendOtpLabel"),
+  otpCode: $("#otpCode"),
+  verifyOtpBtn: $("#verifyOtpBtn"),
+  verifyOtpLabel: $("#verifyOtpLabel"),
+  resendOtpBtn: $("#resendOtpBtn"),
+  resendOtpLabel: $("#resendOtpLabel"),
+  changePhoneBtn: $("#changePhoneBtn"),
+  changeVerifiedBtn: $("#changeVerifiedBtn"),
+  otpSentTo: $("#otpSentTo"),
+  otpVerifiedPhone: $("#otpVerifiedPhone"),
+  bookingGateNote: $("#bookingGateNote"),
 };
 
 const defaultTitle = document.title;
@@ -691,6 +760,8 @@ function applyLanguage(lang) {
   updateSlots({ preserve: true });
   updateBookingArtifacts();
   updatePayDemo();
+  if (fbAuth) fbAuth.languageCode = currentLang === "mr" ? "mr" : "en";
+  renderOtpUI();
 }
 
 function updatePayDemo() {
@@ -873,6 +944,453 @@ function updateSlots({ preserve = true } = {}) {
   }
 }
 
+/* ------------------------- phone OTP login ------------------------- */
+
+const FIREBASE_SDK_BASE = "https://www.gstatic.com/firebasejs/11.10.0";
+const OTP_RESEND_SECONDS = 30;
+
+let fbAuth = null;
+let fbAuthApi = null;
+let fbAuthPromise = null;
+
+const otp = {
+  user: null,
+  confirmation: null,
+  sentPhone: "",
+  sending: false,
+  verifying: false,
+  resendUntil: 0,
+  resendTimer: null,
+  errorKey: "",
+  recaptcha: null,
+};
+
+function getFirebaseConfig() {
+  const config = window.SALON_FIREBASE_CONFIG;
+  if (!config || typeof config !== "object") return null;
+  if (!config.apiKey || !config.authDomain || !config.projectId) return null;
+  return config;
+}
+
+async function getAuthInstance() {
+  if (fbAuth) return fbAuth;
+  const config = getFirebaseConfig();
+  if (!config) {
+    const err = new Error("Firebase config missing");
+    err.code = "auth/config-missing";
+    throw err;
+  }
+  if (!fbAuthPromise) {
+    fbAuthPromise = Promise.all([
+      import(`${FIREBASE_SDK_BASE}/firebase-app.js`),
+      import(`${FIREBASE_SDK_BASE}/firebase-auth.js`),
+    ])
+      .then(([appMod, authMod]) => {
+        const app = appMod.getApps().some((item) => item.name === "salon-auth")
+          ? appMod.getApp("salon-auth")
+          : appMod.initializeApp(config, "salon-auth");
+        const auth = authMod.getAuth(app);
+        if (config.emulatorUrl) {
+          authMod.connectAuthEmulator(auth, config.emulatorUrl, { disableWarnings: true });
+        }
+        auth.languageCode = currentLang === "mr" ? "mr" : "en";
+        fbAuthApi = authMod;
+        fbAuth = auth;
+        authMod.onAuthStateChanged(auth, (user) => handleAuthUser(user));
+        return auth;
+      })
+      .catch((err) => {
+        fbAuthPromise = null;
+        if (err && !err.code) {
+          const wrapped = new Error("Could not load Firebase SDK");
+          wrapped.code = "auth/sdk-load-failed";
+          throw wrapped;
+        }
+        throw err;
+      });
+  }
+  return fbAuthPromise;
+}
+
+function getVerifiedPhone() {
+  const user = (fbAuth && fbAuth.currentUser) || otp.user;
+  return user && user.phoneNumber ? cleanPhone(user.phoneNumber) : "";
+}
+
+function isFormPhoneVerified() {
+  const verified = getVerifiedPhone();
+  return Boolean(verified) && verified === cleanPhone(els.phone ? els.phone.value : "");
+}
+
+function mapOtpErrorKey(err) {
+  const code = err && err.code ? String(err.code) : "";
+  const keys = {
+    "auth/invalid-phone-number": "err.phone",
+    "auth/missing-phone-number": "err.phone",
+    "auth/invalid-verification-code": "err.otpInvalid",
+    "auth/missing-verification-code": "err.otpCode",
+    "auth/code-expired": "err.otpExpired",
+    "auth/invalid-verification-id": "err.otpExpired",
+    "auth/session-expired": "err.otpExpired",
+    "auth/too-many-requests": "err.otpTooMany",
+    "auth/quota-exceeded": "err.otpQuota",
+    "auth/operation-not-allowed": "err.otpNotEnabled",
+    "auth/configuration-not-found": "err.otpNotEnabled",
+    "auth/billing-not-enabled": "err.otpNotEnabled",
+    "auth/admin-restricted-operation": "err.otpNotEnabled",
+    "auth/unauthorized-domain": "err.otpDomain",
+    "auth/captcha-check-failed": "err.otpCaptcha",
+    "auth/missing-recaptcha-token": "err.otpCaptcha",
+    "auth/invalid-app-credential": "err.otpCaptcha",
+    "auth/missing-app-credential": "err.otpCaptcha",
+    "auth/app-not-authorized": "err.otpCaptcha",
+    "auth/invalid-api-key": "err.otpCaptcha",
+    "auth/argument-error": "err.otpCaptcha",
+    "auth/network-request-failed": "err.network",
+    "auth/sdk-load-failed": "err.otpUnavailable",
+    "auth/config-missing": "err.otpUnavailable",
+  };
+  return keys[code] || "err.otpFailed";
+}
+
+function refreshOtpError() {
+  const error = document.getElementById("err-otp");
+  if (error) {
+    if (otp.errorKey) {
+      error.textContent = t(otp.errorKey);
+      error.classList.add("show");
+    } else {
+      error.textContent = "";
+      error.classList.remove("show");
+    }
+  }
+  if (els.otpCode) els.otpCode.classList.toggle("is-invalid", Boolean(otp.errorKey));
+}
+
+function markOtpError(key) {
+  otp.errorKey = key || "";
+  refreshOtpError();
+}
+
+function clearOtpError() {
+  otp.errorKey = "";
+  refreshOtpError();
+}
+
+function stopResendTimer() {
+  if (otp.resendTimer) {
+    window.clearInterval(otp.resendTimer);
+    otp.resendTimer = null;
+  }
+}
+
+function startResendTimer() {
+  stopResendTimer();
+  otp.resendTimer = window.setInterval(() => {
+    if (Date.now() >= otp.resendUntil) {
+      otp.resendUntil = 0;
+      stopResendTimer();
+    }
+    if (otp.confirmation) renderOtpUI();
+  }, 500);
+}
+
+function clearRecaptcha() {
+  if (otp.recaptcha) {
+    try {
+      otp.recaptcha.clear();
+    } catch (err) {
+      /* recaptcha may already be gone */
+    }
+    otp.recaptcha = null;
+  }
+  const holder = document.getElementById("recaptcha-container");
+  if (holder) holder.innerHTML = "";
+}
+
+function clearPendingOtp() {
+  otp.sentPhone = "";
+  otp.confirmation = null;
+  otp.resendUntil = 0;
+  stopResendTimer();
+  if (els.otpCode) els.otpCode.value = "";
+  clearRecaptcha();
+}
+
+function createRecaptchaVerifier() {
+  clearRecaptcha();
+  if (!fbAuth || !fbAuthApi) {
+    const err = new Error("Auth not ready");
+    err.code = "auth/sdk-load-failed";
+    throw err;
+  }
+  otp.recaptcha = new fbAuthApi.RecaptchaVerifier(fbAuth, "recaptcha-container", {
+    size: "invisible",
+  });
+  return otp.recaptcha;
+}
+
+function renderOtpUI() {
+  const panel = els.otpPanel;
+  if (!panel) return;
+
+  const verifiedPhone = getVerifiedPhone();
+  const formPhone = cleanPhone(els.phone ? els.phone.value : "");
+  const verified = Boolean(verifiedPhone) && verifiedPhone === formPhone;
+  const sent =
+    !verified &&
+    Boolean(otp.confirmation) &&
+    Boolean(otp.sentPhone) &&
+    otp.sentPhone === formPhone;
+  const state = verified ? "verified" : sent ? "sent" : "idle";
+
+  panel.dataset.state = state;
+  if (els.otpSendRow) els.otpSendRow.hidden = state !== "idle";
+  if (els.otpConfirmRow) els.otpConfirmRow.hidden = state !== "sent";
+  if (els.otpVerifiedRow) els.otpVerifiedRow.hidden = state !== "verified";
+
+  const busy = otp.sending || otp.verifying;
+  if (els.phone) {
+    els.phone.readOnly = verified || busy;
+    els.phone.classList.toggle("is-verified", verified);
+  }
+
+  if (els.sendOtpLabel) {
+    els.sendOtpLabel.textContent = t(otp.sending ? "otp.sending" : "otp.send");
+  }
+  if (els.sendOtpBtn) {
+    els.sendOtpBtn.disabled = otp.sending;
+    els.sendOtpBtn.setAttribute("aria-busy", otp.sending ? "true" : "false");
+  }
+
+  const remaining = Math.max(0, Math.ceil((otp.resendUntil - Date.now()) / 1000));
+  if (els.verifyOtpBtn) {
+    els.verifyOtpBtn.disabled = otp.sending || otp.verifying;
+    els.verifyOtpBtn.setAttribute("aria-busy", otp.verifying ? "true" : "false");
+  }
+  if (els.verifyOtpLabel) {
+    els.verifyOtpLabel.textContent = t(otp.verifying ? "otp.verifying" : "otp.verify");
+  }
+  if (els.otpCode) els.otpCode.disabled = otp.sending || otp.verifying;
+  if (els.resendOtpBtn) {
+    els.resendOtpBtn.disabled = otp.sending || otp.verifying || remaining > 0;
+  }
+  if (els.resendOtpLabel) {
+    let labelKey = "otp.resend";
+    if (otp.sending) labelKey = "otp.sending";
+    else if (remaining > 0) labelKey = "otp.resendIn";
+    els.resendOtpLabel.textContent =
+      labelKey === "otp.resendIn" ? t(labelKey, { seconds: remaining }) : t(labelKey);
+  }
+  if (els.changePhoneBtn) els.changePhoneBtn.disabled = busy;
+  if (els.changeVerifiedBtn) els.changeVerifiedBtn.disabled = busy;
+
+  if (els.otpSentTo) {
+    els.otpSentTo.textContent =
+      state === "sent" ? t("otp.sentTo", { phone: formatPhone(otp.sentPhone) }) : "";
+  }
+  if (els.otpVerifiedPhone) {
+    els.otpVerifiedPhone.textContent = state === "verified" ? formatPhone(formPhone) : "";
+  }
+
+  refreshOtpError();
+
+  if (els.submit) els.submit.disabled = !verified;
+  if (els.bookingGateNote) els.bookingGateNote.hidden = verified;
+}
+
+function handleAuthUser(user) {
+  otp.user = user || null;
+  const verified = getVerifiedPhone();
+  if (verified) {
+    const typed = cleanPhone(els.phone ? els.phone.value : "");
+    if (!typed || typed === verified) {
+      if (els.phone) els.phone.value = verified;
+      clearPendingOtp();
+      clearOtpError();
+      clearError("phone");
+    }
+  }
+  renderOtpUI();
+}
+
+async function sendOtp() {
+  if (otp.sending || otp.verifying) return;
+  clearError("phone");
+  clearOtpError();
+  const phone = cleanPhone(els.phone ? els.phone.value : "");
+  if (!/^[6-9]\d{9}$/.test(phone)) {
+    markError("phone", "err.phone");
+    if (els.phone) els.phone.focus();
+    return;
+  }
+  if (isFormPhoneVerified()) {
+    renderOtpUI();
+    return;
+  }
+  if (otp.sentPhone && otp.sentPhone !== phone) clearPendingOtp();
+  otp.sending = true;
+  renderOtpUI();
+  try {
+    const auth = await getAuthInstance();
+    if (isFormPhoneVerified()) {
+      otp.sending = false;
+      clearRecaptcha();
+      renderOtpUI();
+      return;
+    }
+    auth.languageCode = currentLang === "mr" ? "mr" : "en";
+    const verifier = createRecaptchaVerifier();
+    const confirmation = await fbAuthApi.signInWithPhoneNumber(auth, `+91${phone}`, verifier);
+    otp.sending = false;
+    if (isFormPhoneVerified()) {
+      clearPendingOtp();
+      renderOtpUI();
+      return;
+    }
+    if (cleanPhone(els.phone ? els.phone.value : "") !== phone) {
+      clearRecaptcha();
+      renderOtpUI();
+      return;
+    }
+    otp.confirmation = confirmation;
+    otp.sentPhone = phone;
+    otp.resendUntil = Date.now() + OTP_RESEND_SECONDS * 1000;
+    clearOtpError();
+    if (els.otpCode) els.otpCode.value = "";
+    startResendTimer();
+    renderOtpUI();
+    if (els.otpCode) els.otpCode.focus();
+  } catch (err) {
+    otp.sending = false;
+    clearRecaptcha();
+    if (isFormPhoneVerified()) {
+      clearOtpError();
+      renderOtpUI();
+      return;
+    }
+    console.warn("Salon OTP send failed:", (err && err.code) || err);
+    markOtpError(mapOtpErrorKey(err));
+    renderOtpUI();
+  }
+}
+
+async function verifyOtp() {
+  if (otp.verifying || otp.sending) return;
+  if (!otp.confirmation || !otp.sentPhone) {
+    renderOtpUI();
+    return;
+  }
+  const code = (els.otpCode ? els.otpCode.value : "").replace(/\D/g, "");
+  if (els.otpCode) els.otpCode.value = code;
+  if (!/^\d{6}$/.test(code)) {
+    markOtpError("err.otpCode");
+    if (els.otpCode) els.otpCode.focus();
+    return;
+  }
+  otp.verifying = true;
+  clearOtpError();
+  renderOtpUI();
+  try {
+    const result = await otp.confirmation.confirm(code);
+    otp.verifying = false;
+    otp.user = (result && result.user) || (fbAuth && fbAuth.currentUser) || null;
+    const verified = getVerifiedPhone();
+    if (verified && els.phone) els.phone.value = verified;
+    clearPendingOtp();
+    clearOtpError();
+    clearError("phone");
+    renderOtpUI();
+    showToast(t("toast.otpVerified"));
+  } catch (err) {
+    otp.verifying = false;
+    console.warn("Salon OTP verify failed:", (err && err.code) || err);
+    markOtpError(mapOtpErrorKey(err));
+    renderOtpUI();
+    if (els.otpCode && otp.errorKey === "err.otpInvalid") {
+      els.otpCode.focus();
+      if (typeof els.otpCode.select === "function") els.otpCode.select();
+    }
+  }
+}
+
+async function handleChangePhone() {
+  if (otp.sending || otp.verifying) return;
+  clearOtpError();
+  clearError("phone");
+  const verified = getVerifiedPhone();
+  if (verified && fbAuth && fbAuthApi) {
+    try {
+      await fbAuthApi.signOut(fbAuth);
+    } catch (err) {
+      console.warn("Salon OTP sign-out failed:", (err && err.code) || err);
+      markOtpError("err.otpFailed");
+      renderOtpUI();
+      return;
+    }
+    otp.user = null;
+  }
+  clearPendingOtp();
+  renderOtpUI();
+  if (els.phone) {
+    els.phone.focus();
+    if (typeof els.phone.select === "function") els.phone.select();
+  }
+}
+
+function handlePhoneInput() {
+  clearError("phone");
+  if (otp.sending || otp.verifying) return;
+  const phone = cleanPhone(els.phone ? els.phone.value : "");
+  if (otp.confirmation && otp.sentPhone !== phone) {
+    clearPendingOtp();
+    clearOtpError();
+  } else if (otp.errorKey) {
+    clearOtpError();
+  }
+  renderOtpUI();
+}
+
+function handleOtpInput() {
+  if (!els.otpCode) return;
+  const digits = els.otpCode.value.replace(/\D/g, "").slice(0, 6);
+  if (els.otpCode.value !== digits) els.otpCode.value = digits;
+  if (otp.errorKey) clearOtpError();
+}
+
+function initOtpAuth() {
+  if (!els.form || !els.otpPanel) return;
+  if (els.sendOtpBtn) els.sendOtpBtn.addEventListener("click", sendOtp);
+  if (els.resendOtpBtn) els.resendOtpBtn.addEventListener("click", sendOtp);
+  if (els.verifyOtpBtn) els.verifyOtpBtn.addEventListener("click", verifyOtp);
+  if (els.changePhoneBtn) els.changePhoneBtn.addEventListener("click", handleChangePhone);
+  if (els.changeVerifiedBtn) els.changeVerifiedBtn.addEventListener("click", handleChangePhone);
+  if (els.otpCode) {
+    els.otpCode.addEventListener("input", handleOtpInput);
+    els.otpCode.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        verifyOtp();
+      }
+    });
+  }
+  if (els.phone) els.phone.addEventListener("input", handlePhoneInput);
+  renderOtpUI();
+
+  const preload = () => {
+    getAuthInstance()
+      .then(() => renderOtpUI())
+      .catch((err) => {
+        console.warn("Salon OTP SDK preload failed:", (err && err.code) || err);
+      });
+  };
+  if ("requestIdleCallback" in window) {
+    window.requestIdleCallback(preload, { timeout: 1800 });
+  } else {
+    window.setTimeout(preload, 600);
+  }
+}
+
 /* ------------------------- booking logic ------------------------- */
 
 function optionText(select, value) {
@@ -1014,6 +1532,7 @@ function clearAllErrors() {
 
 function validateBooking() {
   clearAllErrors();
+  clearOtpError();
   let firstInvalid = null;
   const fail = (field, key) => {
     markError(field, key);
@@ -1024,7 +1543,12 @@ function validateBooking() {
   if (name.length < 2) fail("name", "err.name");
 
   const phone = cleanPhone(els.phone.value);
-  if (!/^[6-9]\d{9}$/.test(phone)) fail("phone", "err.phone");
+  if (!/^[6-9]\d{9}$/.test(phone)) {
+    fail("phone", "err.phone");
+  } else if (!isFormPhoneVerified()) {
+    markOtpError("err.otpRequired");
+    if (!firstInvalid) firstInvalid = "__otp";
+  }
 
   if (!els.service.value) fail("service", "err.service");
 
@@ -1052,8 +1576,16 @@ function validateBooking() {
   if (!els.consent.checked) fail("consent", "err.consent");
 
   if (firstInvalid) {
-    const focusTarget = document.getElementById(firstInvalid);
-    if (focusTarget) focusTarget.focus();
+    if (firstInvalid === "__otp") {
+      const target =
+        (els.otpConfirmRow && !els.otpConfirmRow.hidden && els.otpCode) ||
+        els.sendOtpBtn ||
+        els.phone;
+      if (target) target.focus();
+    } else {
+      const focusTarget = document.getElementById(firstInvalid);
+      if (focusTarget) focusTarget.focus();
+    }
     return null;
   }
 
@@ -1088,12 +1620,17 @@ function resetBookingForm() {
   els.success.hidden = true;
   els.form.hidden = false;
   els.form.reset();
+  clearPendingOtp();
+  clearOtpError();
+  const verifiedPhone = getVerifiedPhone();
+  if (verifiedPhone && els.phone) els.phone.value = verifiedPhone;
   updateDateLimits();
   els.date.value = getDefaultBookingDate();
   updateSlots({ preserve: false });
   clearAllErrors();
   if (els.waAgain) els.waAgain.setAttribute("href", "#");
   if (els.calendarLink) els.calendarLink.setAttribute("href", "#");
+  renderOtpUI();
   els.name.focus();
 }
 
@@ -1317,7 +1854,7 @@ function initBookingEvents() {
     });
   }
 
-  ["name", "phone", "notes"].forEach((id) => {
+  ["name", "notes"].forEach((id) => {
     const field = document.getElementById(id);
     if (field) field.addEventListener("input", () => clearError(id));
   });
@@ -1390,6 +1927,7 @@ function init() {
   initFilters();
   initGallery();
   initBookingEvents();
+  initOtpAuth();
   initLanguage();
 
   if (els.year) els.year.textContent = String(new Date().getFullYear());

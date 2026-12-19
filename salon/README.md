@@ -1,8 +1,10 @@
 # Glow & Grace Hair Studio — salon website
 
 A fast, self-contained static website for a hair salon: service menu, lookbook,
-reviews, WhatsApp booking and a UPI advance payment. Designed for GitHub Pages or
-Netlify. No server, database, paid booking platform or payment gateway.
+reviews, WhatsApp booking, a UPI advance payment and Firebase Phone Auth OTP
+verification before booking. Designed for GitHub Pages, Netlify or Firebase Hosting.
+No custom server, booking database or payment gateway is needed; only Firebase Phone
+Auth (billed per SMS on the Blaze plan) is used for OTP.
 
 **English + Marathi:** visitors can switch between the two languages with the button
 in the header. The choice is remembered on their device.
@@ -17,6 +19,9 @@ in the header. The choice is remembered on their device.
 
 - **WhatsApp booking** — the form builds a ready-to-send message with the customer's
   name, phone, service, stylist, date and time. Nothing is stored on a server.
+- **Phone OTP gate** — before booking, the customer verifies their 10-digit mobile
+  number with a 6-digit SMS code using Firebase Phone Auth. The submit button stays
+  disabled until the verified Firebase phone number matches the form number.
 - **UPI advance** — a QR code and a `upi://pay` deep link for a ₹200 advance. The QR is
   generated in the browser, so it works without any payment API.
 - **Google Calendar** — after submitting, the customer can add the appointment to
@@ -26,8 +31,10 @@ in the header. The choice is remembered on their device.
 - **Accessibility basics** — skip link, keyboard focus, alt text, reduced-motion
   support, native `<details>` FAQ and a native `<dialog>` lightbox.
 
-The site works offline apart from the Google Fonts and the WhatsApp/Google Calendar
-links. The QR library is bundled locally.
+The salon site itself has no backend, but the booking form needs an internet
+connection for Firebase Phone Auth and reCAPTCHA. Apart from Google Fonts, Firebase
+Auth, the WhatsApp/Calendar links, everything works without a server. The QR library
+is bundled locally.
 
 ---
 
@@ -41,8 +48,13 @@ python3 -m http.server 8080
 
 Then open <http://localhost:8080/salon/>.
 
-Opening `salon/index.html` directly in a browser also works, but a local server
-behaves more like the deployed site.
+Firebase does not allow `localhost` as an authorized domain for Phone Auth, so real
+SMS OTP will not work locally. The rest of the page works on localhost. To test OTP
+locally, either use fictional phone numbers on a deployed domain (section 5) or run the
+Firebase Auth Emulator and set `emulatorUrl` in `salon/firebase-config.js`.
+
+Opening `salon/index.html` directly in a browser also works for the basic page, but a
+local server behaves more like the deployed site.
 
 ---
 
@@ -99,6 +111,11 @@ Also replace the salon name in the two WhatsApp message greetings in `script.js`
 - [ ] The salon name is replaced everywhere (`index.html`, `script.js`, JSON-LD).
 - [ ] `demoMode: false` and the demo texts no longer appear.
 - [ ] The opening hours and the Tuesday day off match reality (see section 4.2).
+- [ ] Firebase Console setup is done (section 5): Blaze plan active, Phone provider
+      enabled, SMS region policy allows India (+91), live domains authorized.
+- [ ] Live OTP send/verify works with a real Indian mobile; verified phone stays
+      verified after reload and submit unlocks only for that number.
+- [ ] "Change number" signs out, clears the verification and locks submit again.
 - [ ] A test booking opens WhatsApp with the right message.
 - [ ] Test on a real Android phone and an iPhone; test the UPI app link.
 - [ ] Replace the demo reviews/photos, or clearly label them.
@@ -108,17 +125,23 @@ Also replace the salon name in the two WhatsApp message greetings in `script.js`
 ## 4. How booking works
 
 1. The customer picks a service, stylist, date and time and accepts the consent box.
-2. JavaScript validates the fields (name, Indian mobile number, date, time, consent).
-3. The form **opens WhatsApp** with a prefilled message. The customer sends it.
-4. The customer pays the ₹200 advance with the UPI QR / UPI app and sends a screenshot.
-5. The salon replies on WhatsApp to confirm the slot; the advance is adjusted in the
+2. They enter their 10-digit mobile number and tap **Send OTP**, then enter the
+   6-digit code from the SMS. The submit button stays disabled and a gate note is
+   shown until Firebase verifies that exact number.
+3. JavaScript validates the fields (name, Indian mobile number, date, time, consent)
+   and checks that the verified Firebase phone matches the form phone.
+4. The form **opens WhatsApp** with a prefilled message. The customer sends it.
+5. The customer pays the ₹200 advance with the UPI QR / UPI app and sends a screenshot.
+6. The salon replies on WhatsApp to confirm the slot; the advance is adjusted in the
    final bill.
 
 This is intentionally a **request**, not a guaranteed reservation. There is no server,
 so two people can request the same slot. Reply quickly, or mark slots manually. If you
 need real-time availability, booking records or automatic payment verification, that
 requires a backend/database (for example Supabase or Firebase) — the static site is a
-deliberately simple starting point.
+deliberately simple starting point. The OTP gate also runs in the browser: it stops the
+normal booking flow until the number is verified, but there is no server to re-check
+the Firebase ID token before opening WhatsApp (see section 5).
 
 ### 4.1 Dates and time slots — `script.js`
 
@@ -130,7 +153,7 @@ deliberately simple starting point.
 
 Search for `HOURS`, `updateSlots`, `getDefaultBookingDate` and `getIST` in
 `salon/script.js`. If you change the step to 30 minutes, update the loop in
-`updateSlots`; if you change the advance, see section 5.
+`updateSlots`; if you change the advance, see section 6.
 
 ### 4.2 Opening hours — four places
 
@@ -148,7 +171,92 @@ Current demo schedule: Mon, Wed–Fri 10:00–20:30 · Sat–Sun 09:30–21:00 �
 
 ---
 
-## 5. UPI advance payment
+## 5. Phone OTP verification (Firebase)
+
+Booking is locked until the customer's mobile number is OTP-verified.
+
+### 5.1 How it works
+
+- `salon/firebase-config.js` holds the public web-app config for Firebase project
+  `website-prosonal` (web app "Glow & Grace Salon"). Public web config is safe to ship
+  in the browser. Never put service-account keys, passwords or billing secrets in
+  frontend files or the repository.
+- `salon/script.js` loads the Firebase Auth v11.10.0 modular SDK from
+  `https://www.gstatic.com/firebasejs/11.10.0/` with dynamic `import()` after page
+  load (or when **Send OTP** is tapped). If the SDK cannot load, the panel shows a
+  friendly error and booking stays locked.
+- Flow: **Send OTP** → 6-digit OTP field + **Verify** → verified state with a
+  read-only phone number. **Resend OTP** waits 30 seconds; **Change number** signs out
+  and locks booking again. Panel messages work in English and Marathi.
+- The submit button (`#submitBtn`) starts disabled in HTML and is enabled only when
+  `auth.currentUser.phoneNumber` matches the phone in the form after `cleanPhone()`.
+  `validateBooking()` repeats the check, so bypassing the button does not submit.
+- Firebase keeps the verified session in browser storage (default local persistence),
+  so a returning visitor can see the number already verified and pre-filled.
+  **Change number** or clearing site data removes it. After a successful booking,
+  **New booking** keeps the verified session.
+- An invisible `RecaptchaVerifier` uses `#recaptcha-container`. The floating reCAPTCHA
+  badge is hidden with CSS because the panel shows the required notice and links
+  ("Protected by reCAPTCHA. Privacy Policy & Terms apply."). Keep that notice if you
+  change the styles — Google's terms require attribution.
+- `mapOtpErrorKey()` maps Firebase error codes to friendly messages: provider not
+  enabled, unauthorized domain, quota / too many requests, invalid or expired code,
+  reCAPTCHA failure, and network / SDK failure.
+
+### 5.2 Firebase Console setup (required before live OTP works)
+
+The web app already exists in project **website-prosonal**. Phone Auth stays disabled
+until the project owner completes these steps in the
+[Firebase Console](https://console.firebase.google.com/project/website-prosonal):
+
+1. **Upgrade to Blaze**: Settings → Usage and billing → Modify plan. Phone Auth is not
+   available on Spark; real SMS is billed per verification. Set a budget alert.
+2. **Enable Phone provider**: Authentication → Sign-in method → Phone → Enable → Save.
+3. **SMS region policy**: Authentication → Settings → SMS region policy → allow
+   **India (+91)** (and any other country you expect customers from). New projects
+   default to allowing no regions.
+4. **Authorized domains**: Authentication → Settings → Authorized domains. Make sure
+   `website-prosonal.web.app`, `website-prosonal.firebaseapp.com` and the GitHub Pages
+   host `krishnagujar592-cell.github.io` are listed. Add your custom domain if you use
+   one. Firebase does not allow `localhost` for Phone Auth.
+5. **Optional test numbers**: Authentication → Sign-in method → Phone → Phone numbers
+   for testing. Add fictional numbers with fixed 6-digit codes to test without sending
+   real SMS or using quota. Test from a deployed page, not localhost.
+6. Deploy the site again after enabling the provider and policies (section 10).
+
+> Use the `website-prosonal` config in `salon/firebase-config.js`. The older root
+> `firebase-config.js` points to `krushnaportfolio-262e0`, which the current Firebase
+> CLI login cannot access. Do not copy that project ID into the salon config.
+
+If the panel says **"Phone OTP is not enabled yet"**, steps 1–4 are incomplete or the
+config points to another project. If it says **"OTP is not allowed on this website
+address yet"**, the page's domain is missing from Authorized domains.
+
+### 5.3 Local testing with the Auth Emulator (optional)
+
+With the Firebase CLI and Java installed:
+
+```bash
+npx firebase-tools emulators:start --only auth --project website-prosonal
+```
+
+Set `emulatorUrl: "http://127.0.0.1:9099"` in `salon/firebase-config.js` while testing
+and leave it `""` for production. The Auth Emulator disables reCAPTCHA, does not send
+SMS and prints the verification code in the terminal. No Java runtime is installed on
+this phone, so the emulator was not run during development; reset `emulatorUrl` before
+deploying.
+
+### 5.4 Security note for a static site
+
+The OTP gate protects the browser UI and the normal WhatsApp request flow. The site
+stores no bookings and has no server to re-check the Firebase ID token before opening
+WhatsApp. If you later add a backend (Firestore, Cloud Functions, Supabase, etc.),
+verify the Firebase ID token server-side before creating a booking; never trust a
+phone number sent by the client.
+
+---
+
+## 6. UPI advance payment
 
 - The amount is `SALON.advance` (default ₹200). It appears in the pay card, the form
   intro, FAQ text, the WhatsApp message and the UPI link. Search for `₹200` /
@@ -166,7 +274,7 @@ Current demo schedule: Mon, Wed–Fri 10:00–20:30 · Sat–Sun 09:30–21:00 �
 
 ---
 
-## 6. Editing services and prices
+## 7. Editing services and prices
 
 Services live in two places that must stay in sync:
 
@@ -186,7 +294,7 @@ There are 13 demo services across Hair, Colour, Skin and Bridal.
 
 ---
 
-## 7. Photos and illustrations
+## 8. Photos and illustrations
 
 All images are hand-drawn SVGs in `salon/images/`. Replace them with real photos when
 you have them. Keep the same file name (or update `src`) and these aspect ratios:
@@ -217,7 +325,7 @@ domain.
 
 ---
 
-## 8. Language / translation
+## 9. Language / translation
 
 - The toggle in the header switches between English and Marathi and stores the choice
   in `localStorage` (`gg-lang`).
@@ -228,48 +336,76 @@ domain.
 - To add a text: add the attribute in HTML, add the English default in the HTML, and
   add the Marathi string to `MR`. The script falls back to the English HTML if a
   Marathi key is missing.
-- Dynamic strings (open/closed status, validation errors, WhatsApp summary labels) are
-  in `MR` and in `EN_EXTRA` in `script.js`.
+- Dynamic strings (open/closed status, validation errors, WhatsApp summary labels,
+  OTP status / countdown / errors) are in `MR` and in `EN_EXTRA` in `script.js`.
+  `applyLanguage()` calls `renderOtpUI()` so the OTP panel updates live when the
+  language changes.
+- The reCAPTCHA notice (`otp.legal`) contains links; its translation is inserted as
+  HTML by the existing `data-i18n` logic, so keep the `<a>` tags in both languages.
 - Marathi uses the Mukta font; English uses Playfair Display + Manrope via Google
   Fonts. If you remove the Marathi version, you can drop the Mukta font link.
 
 ---
 
-## 9. Deploy
+## 10. Deploy
 
 ### GitHub Pages
 
 The repository already deploys from the root. Just commit `salon/` and push:
 
 ```bash
-git add salon netlify.toml sitemap.xml
-git commit -m "Add salon website"
+git add salon
+git commit -m "Add salon website with Firebase OTP"
 git push
 ```
 
-URL: `https://krushna-gujar-patil.pages.dev/salon/`
-(update `sitemap.xml` if the final URL is different).
+URL: `https://krishnagujar592-cell.github.io/krushna-gujar-patil/salon/`
+(add that host under Firebase Authentication → Settings → Authorized domains).
+
+### Firebase Hosting
+
+The Firebase Hosting site is `website-prosonal.web.app`
+(`https://website-prosonal.web.app/salon/`). The repository's default
+`.firebaserc` points to a different, inaccessible project, so always pass the project
+explicitly:
+
+```bash
+bash scripts/build-static.sh
+npx firebase-tools deploy --only hosting --project website-prosonal
+```
+
+The build copies `salon/` (including `salon/firebase-config.js`) into `dist/`.
+Add `website-prosonal.web.app` and `website-prosonal.firebaseapp.com` to Authorized
+domains in Firebase Console.
 
 ### Netlify
 
 `netlify.toml` copies `salon` into `dist/` during the build. Connect the repo to
 Netlify and deploy; the site will be at `/salon/`. If you move the salon folder to its
-own repository, make `salon/` the publish directory instead.
+own repository, make `salon/` the publish directory instead. Add the Netlify host to
+Firebase Authorized domains too.
 
 ### Custom domain
 
-Both hosts support a custom domain. After adding one, update the `sitemap.xml` URL and
-the Open Graph URL in `salon/index.html` if you add canonical/social URLs.
+All hosts support a custom domain. After adding one, add its host to Firebase
+Authorized domains (Phone Auth needs it), and update the `sitemap.xml` URL and the Open
+Graph URL in `salon/index.html` if you add canonical/social URLs.
 
 ---
 
-## 10. Final test checklist
+## 11. Final test checklist
 
 - [ ] Header, hero, services, booking, pay card, about, gallery, reviews, FAQ, contact,
       footer all look right at 360 px, 768 px and 1280 px wide.
-- [ ] Language toggle changes all visible copy; open/closed status and validation
-      errors also switch.
+- [ ] Language toggle changes all visible copy; open/closed status, validation
+      errors and OTP panel messages/countdown also switch.
 - [ ] Empty form submit shows errors and focuses the first invalid field.
+- [ ] Booking submit stays disabled before OTP verification; after Send OTP, a wrong
+      code shows an error, a correct code verifies, and only the matching number
+      unlocks submit.
+- [ ] After reload the verified phone is restored; Change number signs out, clears the
+      verification and disables submit again.
+- [ ] reCAPTCHA notice and links are visible; no console errors.
 - [ ] Tuesday date is rejected and the time list says "Closed on Tuesdays".
 - [ ] A valid booking opens WhatsApp with all details; the summary and calendar link
       are correct.
@@ -278,24 +414,26 @@ the Open Graph URL in `salon/index.html` if you add canonical/social URLs.
 - [ ] Copy UPI shows a toast; the demo warning is visible while `demoMode` is on.
 - [ ] Filters, gallery lightbox, mobile menu and back-to-top work.
 - [ ] No console errors; images load; page works with JavaScript disabled for the
-      basic content (form/QR need JavaScript).
+      basic content (form/QR/OTP need JavaScript).
 
 ---
 
-## 11. File map
+## 12. File map
 
 ```text
 salon/
-├── index.html          # page content, booking form, payment, JSON-LD
+├── index.html          # page content, booking form, OTP panel, payment, JSON-LD
 ├── style.css           # all styles, responsive layout, animations
-├── script.js           # SALON config, translations, booking, UPI QR, interactions
+├── script.js           # SALON config, translations, booking, OTP gate, UPI QR
+├── firebase-config.js  # public Firebase web config for website-prosonal
 ├── README.md           # this guide
 ├── images/             # 9 SVG illustrations + og-cover.png (social preview)
 └── vendor/
     └── qrcode.js       # qrcode-generator 1.4.4 (MIT), local copy
 ```
 
-No build step, no npm install, no server code.
+No build step, no npm install, no server code. Firebase Auth SDK and reCAPTCHA are
+loaded from Google's CDN in the browser when the page is online.
 
 ---
 

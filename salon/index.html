@@ -46,6 +46,7 @@
     <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 10h17M8 3.5v4M16 3.5v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
     <symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6.5" cy="6.5" r="2.7" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6.5" cy="17.5" r="2.7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.8 8.2 20 18M8.8 15.8 20 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
     <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3c.6 5.4 3.6 8.4 9 9-5.4.6-8.4 3.6-9 9-.6-5.4-3.6-8.4-9-9 5.4-.6 8.4-3.6 9-9Z" fill="currentColor"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.2 5.5 6v5.3c0 4.2 2.7 7.5 6.5 9.5 3.8-2 6.5-5.3 6.5-9.5V6L12 3.2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m9 12 2.1 2.1L15.2 10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </svg>
 
   <a class="skip-link" href="#main">Skip to content</a>
@@ -322,6 +323,51 @@
                 </div>
               </div>
 
+              <div class="verify-panel" id="otpPanel" data-state="idle">
+                <div class="verify-head">
+                  <span class="verify-icon" aria-hidden="true"><svg class="icon"><use href="#i-shield"/></svg></span>
+                  <div class="verify-copy">
+                    <p class="verify-title" data-i18n="otp.title">Verify your mobile</p>
+                    <p class="verify-sub" data-i18n="otp.sub">Enter your 10-digit number above. We’ll send a 6-digit OTP by SMS. Verification is required before booking.</p>
+                  </div>
+                </div>
+
+                <div class="verify-step verify-send" id="otpSendRow">
+                  <button type="button" class="btn btn-primary verify-btn" id="sendOtpBtn"><span id="sendOtpLabel" data-i18n="otp.send">Send OTP</span></button>
+                  <p class="verify-note" data-i18n="otp.note">Standard SMS charges may apply. By continuing, you agree to receive a verification code.</p>
+                </div>
+
+                <div class="verify-step verify-sent" id="otpConfirmRow" hidden>
+                  <div class="otp-entry-row">
+                    <div class="field otp-field">
+                      <label for="otpCode" data-i18n="otp.codeLabel">Enter 6-digit OTP</label>
+                      <input id="otpCode" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="6-digit code" data-i18n-ph="otp.codePh" aria-describedby="err-otp">
+                    </div>
+                    <button type="button" class="btn btn-primary verify-btn" id="verifyOtpBtn"><span id="verifyOtpLabel" data-i18n="otp.verify">Verify</span></button>
+                  </div>
+                  <div class="otp-meta">
+                    <span class="otp-sent-to" id="otpSentTo"></span>
+                    <span class="otp-meta-actions">
+                      <button type="button" class="text-link" id="resendOtpBtn"><span id="resendOtpLabel" data-i18n="otp.resend">Resend OTP</span></button>
+                      <button type="button" class="text-link" id="changePhoneBtn" data-i18n="otp.change">Change number</button>
+                    </span>
+                  </div>
+                </div>
+
+                <div class="verify-step verify-done" id="otpVerifiedRow" hidden>
+                  <span class="verify-done-icon" aria-hidden="true"><svg class="icon"><use href="#i-check"/></svg></span>
+                  <div class="verify-done-copy">
+                    <strong data-i18n="otp.verified">Mobile number verified</strong>
+                    <small id="otpVerifiedPhone"></small>
+                  </div>
+                  <button type="button" class="text-link" id="changeVerifiedBtn" data-i18n="otp.change">Change number</button>
+                </div>
+
+                <p class="verify-legal" data-i18n="otp.legal">Protected by reCAPTCHA. <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> &amp; <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms</a> apply.</p>
+                <p class="field-error otp-error" id="err-otp" role="alert" aria-live="assertive"></p>
+                <div id="recaptcha-container"></div>
+              </div>
+
               <div class="form-row">
                 <div class="field">
                   <label for="service" data-i18n="book.service">Service</label>
@@ -381,10 +427,11 @@
               </label>
               <p class="field-error" id="err-consent" aria-live="polite"></p>
 
-              <button type="submit" class="btn btn-dark btn-block" id="submitBtn">
+              <button type="submit" class="btn btn-dark btn-block" id="submitBtn" disabled aria-describedby="bookingGateNote">
                 <svg class="icon"><use href="#i-wa"/></svg>
                 <span data-i18n="book.submit">Confirm on WhatsApp</span>
               </button>
+              <p class="form-note otp-gate" id="bookingGateNote" data-i18n="otp.gate">Verify your mobile number above to enable booking.</p>
               <p class="form-note" data-i18n="book.note">This opens WhatsApp with your request. We reply within 15 minutes during working hours.</p>
             </form>
 
@@ -794,6 +841,7 @@
   </script>
 
   <script src="vendor/qrcode.js"></script>
+  <script src="firebase-config.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
