@@ -1600,11 +1600,30 @@ function validateBooking() {
   };
 }
 
+function syncSalonBookingToCloudflare(booking) {
+  const host = window.location.hostname || "";
+  const apiUrl =
+    host.endsWith(".workers.dev") || host.endsWith(".pages.dev")
+      ? `${window.location.origin}/api/salon/bookings`
+      : "https://krushna-gujar-patil.krishnagujar592.workers.dev/api/salon/bookings";
+  try {
+    fetch(apiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      keepalive: true,
+      body: JSON.stringify(booking),
+    }).catch(() => {});
+  } catch {
+    /* ignore background booking telemetry failure */
+  }
+}
+
 function showBookingSuccess(booking) {
   lastBooking = booking;
   els.form.hidden = true;
   els.success.hidden = false;
   updateBookingArtifacts();
+  syncSalonBookingToCloudflare(booking);
 
   const heading = els.success.querySelector("h3");
   if (heading) {

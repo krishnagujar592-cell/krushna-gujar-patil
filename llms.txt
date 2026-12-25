@@ -8,6 +8,7 @@
 - **Bio:** Designs and builds reliable Android mobile applications, full-stack web apps, and intuitive user interfaces tailored for real-world users and growing businesses.
 - **Official Portfolio (GitHub Pages):** https://krishnagujar592-cell.github.io/krushna-gujar-patil/
 - **Firebase Hosting Mirror:** https://website-prosonal.web.app/
+- **Cloudflare Workers + D1 Full-Stack App:** https://krushna-gujar-patil.krishnagujar592.workers.dev/
 - **Cloudflare Pages Mirror:** https://krushna-gujar-patil.pages.dev/
 - **GitHub:** https://github.com/krishnagujar592-cell
 

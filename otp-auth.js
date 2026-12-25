@@ -16,6 +16,7 @@
   const EMAILJS_OTP_STORAGE_PREFIX = 'kgp_emailjs_otp_v1:';
   const REDIRECT_PENDING_KEY = 'kgp_google_redirect_pending';
   const NETWORK_TIMEOUT_MS = 12000;
+  let workerEmailDisabled = false;
 
   function withTimeout(promise, ms, message) {
     let timerId;
@@ -101,12 +102,16 @@
   }
 
   function getServerBaseUrl() {
-    const configured = (getConfig().otpServerUrl || '').trim().replace(/\/+$/, '');
-    if (configured) return configured;
     const { hostname, port, origin } = window.location;
-    if ((hostname === 'localhost' || hostname === '127.0.0.1') && port === '3000') {
+    if (
+      hostname.endsWith('.workers.dev') ||
+      hostname.endsWith('.pages.dev') ||
+      ((hostname === 'localhost' || hostname === '127.0.0.1') && port === '3000')
+    ) {
       return origin;
     }
+    const configured = (getConfig().otpServerUrl || '').trim().replace(/\/+$/, '');
+    if (configured) return configured;
     return '';
   }
 
@@ -630,7 +635,7 @@
     }
 
     const baseUrl = getServerBaseUrl();
-    if (baseUrl) {
+    if (baseUrl && !workerEmailDisabled) {
       try {
         const res = await fetchWithTimeout(`${baseUrl}/api/otp/send`, {
           method: 'POST',
@@ -639,6 +644,9 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) {
+          if (data.fallback === 'emailjs') {
+            workerEmailDisabled = true;
+          }
           throw new Error(data.error || 'Could not send OTP to Gmail.');
         }
         if (data.challengeToken) {
@@ -730,25 +738,90 @@
     throw new Error('Email OTP provider is not configured.');
   }
 
+  async function apiRequest(path, options = {}, cfSessionToken = '') {
+    const baseUrl = getServerBaseUrl();
+    if (!baseUrl) return null;
+    const headers = { ...(options.headers || {}) };
+    if (options.body && !headers['Content-Type']) {
+      headers['Content-Type'] = 'application/json';
+    }
+    if (cfSessionToken) {
+      headers.Authorization = `Bearer ${cfSessionToken}`;
+    }
+    const res = await fetchWithTimeout(`${baseUrl}${path}`, { ...options, headers });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      const err = new Error(data.error || `Cloudflare API error (${res.status}).`);
+      err.status = res.status;
+      err.data = data;
+      throw err;
+    }
+    return data;
+  }
+
+  async function syncCloudSession(session) {
+    if (!session || (!session.email && !session.phone)) return null;
+    let firebaseIdToken = session.firebaseIdToken || '';
+    if (!firebaseIdToken && firebaseAuth?.currentUser?.getIdToken) {
+      try {
+        firebaseIdToken = await firebaseAuth.currentUser.getIdToken();
+      } catch {
+        firebaseIdToken = '';
+      }
+    }
+    if (!firebaseIdToken && !session.verificationToken && session.authMode !== 'email-otp') {
+      return null;
+    }
+    const provider = session.authMode === 'email-otp' ? 'emailjs-otp' : session.authMode;
+    return apiRequest('/api/auth/session', {
+      method: 'POST',
+      body: JSON.stringify({
+        provider,
+        name: session.name || '',
+        email: session.email || '',
+        firebaseIdToken: firebaseIdToken || undefined,
+        verificationToken: session.verificationToken || undefined
+      })
+    });
+  }
+
+  function fetchCloudWorkspace(cfSessionToken) {
+    return cfSessionToken ? apiRequest('/api/workspace', { method: 'GET' }, cfSessionToken) : Promise.resolve(null);
+  }
+
+  function saveCloudBookmarks(cfSessionToken, bookmarks) {
+    return cfSessionToken
+      ? apiRequest('/api/workspace/bookmarks', { method: 'PUT', body: JSON.stringify({ bookmarks }) }, cfSessionToken)
+      : Promise.resolve(null);
+  }
+
+  function createCloudProject(cfSessionToken, project) {
+    return cfSessionToken
+      ? apiRequest('/api/workspace/projects', { method: 'POST', body: JSON.stringify(project) }, cfSessionToken)
+      : Promise.resolve(null);
+  }
+
+  function deleteCloudProject(cfSessionToken, id) {
+    return cfSessionToken
+      ? apiRequest(`/api/workspace/projects/${encodeURIComponent(id)}`, { method: 'DELETE' }, cfSessionToken)
+      : Promise.resolve(null);
+  }
+
+  function saveCloudEstimate(cfSessionToken, estimate) {
+    return apiRequest('/api/estimates', { method: 'POST', body: JSON.stringify(estimate) }, cfSessionToken || '');
+  }
+
   async function submitContactToServer(payload) {
     const gasUrl = getAppsScriptUrl();
     if (gasUrl && payload.verificationToken) {
       return postToAppsScript(gasUrl, { action: 'contact', ...payload });
     }
 
-    const baseUrl = getServerBaseUrl();
-    if (!baseUrl) return null;
-
-    const res = await fetchWithTimeout(`${baseUrl}/api/contact`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.ok) {
-      throw new Error(data.error || 'Could not submit inquiry to server.');
-    }
-    return data;
+    return apiRequest(
+      '/api/contact',
+      { method: 'POST', body: JSON.stringify(payload) },
+      payload?.cfSessionToken || ''
+    );
   }
 
   const ACCOUNTS_STORAGE_KEY = 'kgp_customer_accounts_v1';
@@ -1357,9 +1430,9 @@
     const hasGas = Boolean(getAppsScriptUrl());
     const hasSrv = Boolean(getServerBaseUrl());
     const hasEj = hasRealEmailJsConfig();
-    if (hasFb && (hasGas || hasSrv || hasEj)) return 'Gmail Login + Email OTP Ready';
+    if (hasFb && (hasGas || hasSrv || hasEj)) return 'Cloudflare D1 + Gmail Auth Ready';
     if (hasGas) return 'Google OTP Server Ready';
-    if (hasSrv) return 'Gmail SMTP OTP Ready';
+    if (hasSrv) return 'Cloudflare D1 + Workers Ready';
     if (hasEj) return 'Gmail OTP Ready (EmailJS)';
     if (hasFb) return 'Gmail Login Ready';
     return 'Direct Email Mode';
@@ -1402,6 +1475,12 @@
     createDirectWhatsAppChallenge,
     sendWhatsAppOtp,
     verifyWhatsAppOtp,
-    submitContactToServer
+    submitContactToServer,
+    syncCloudSession,
+    fetchCloudWorkspace,
+    saveCloudBookmarks,
+    createCloudProject,
+    deleteCloudProject,
+    saveCloudEstimate
   };
 })();

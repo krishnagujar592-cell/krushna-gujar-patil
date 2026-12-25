@@ -165,6 +165,45 @@ function mapError(error) {
 
 /* ---------------- site session bridge ---------------- */
 
+function syncFirebaseSessionToCloudflare(user, session) {
+  const cfg = (window.APP_OTP_CONFIG && window.APP_OTP_CONFIG.otpServerUrl) || "";
+  const host = window.location.hostname || "";
+  const baseUrl =
+    host.endsWith(".workers.dev") || host.endsWith(".pages.dev")
+      ? window.location.origin
+      : cfg.trim().replace(/\/+$/, "");
+  if (!baseUrl || !user || typeof user.getIdToken !== "function") return;
+
+  user
+    .getIdToken()
+    .then((firebaseIdToken) =>
+      fetch(`${baseUrl}/api/auth/session`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: session.authMode,
+          name: session.name,
+          email: session.email,
+          firebaseIdToken
+        })
+      })
+    )
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      if (data && data.ok && data.cfSessionToken) {
+        try {
+          const updated = { ...session, cfSessionToken: data.cfSessionToken };
+          localStorage.setItem(SITE_SESSION_KEY, JSON.stringify(updated));
+        } catch (_) {
+          /* ignore storage restrictions */
+        }
+      }
+    })
+    .catch(() => {
+      /* non-blocking background D1 sync */
+    });
+}
+
 function writeSiteSession(user, mode) {
   try {
     const email = user.email || "";
@@ -178,6 +217,7 @@ function writeSiteSession(user, mode) {
       expiresAt: Date.now() + SESSION_MINUTES * 60 * 1000
     };
     localStorage.setItem(SITE_SESSION_KEY, JSON.stringify(session));
+    syncFirebaseSessionToCloudflare(user, session);
   } catch (_) {
     /* storage may be blocked; Firebase auth still works */
   }

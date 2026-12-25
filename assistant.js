@@ -799,10 +799,13 @@ Direct मदतीसाठी: WhatsApp +919673911067 किंवा krushnag
   }
 
   function getLiveAiBaseUrl() {
+    const host = window.location.hostname || '';
+    if (host.endsWith('.workers.dev') || host.endsWith('.pages.dev')) {
+      return window.location.origin;
+    }
     const cfg = window.APP_OTP_CONFIG || {};
     const configured = String(cfg.assistantServerUrl || cfg.otpServerUrl || '').trim();
     if (configured) return configured.replace(/\/+$/, '');
-    const host = window.location.hostname;
     if (host === 'localhost' || host === '127.0.0.1') {
       const url = window.OtpVerifier?.getAssistantServerUrl?.() || '';
       return String(url).replace(/\/+$/, '');

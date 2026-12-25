@@ -10,7 +10,8 @@ window.APP_OTP_CONFIG = {
   },
 
   googleAppsScriptUrl: '',
-  otpServerUrl: '',
+  otpServerUrl: 'https://krushna-gujar-patil.krishnagujar592.workers.dev',
+  assistantServerUrl: 'https://krushna-gujar-patil.krishnagujar592.workers.dev',
 
   firebaseConfig: {
     apiKey: 'AIzaSyCDh2G_rcF4bLW9fs_qxDVVKmUTpbFqYcI',

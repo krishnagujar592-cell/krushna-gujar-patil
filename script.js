@@ -550,6 +550,66 @@
     storageSet(getCustomerDataKey(email), JSON.stringify(data));
   }
 
+  function syncBookmarksToCloud(bookmarks) {
+    const token = currentSession?.cfSessionToken;
+    if (!token || !window.OtpVerifier?.saveCloudBookmarks) return;
+    window.OtpVerifier.saveCloudBookmarks(token, bookmarks).catch(() => {});
+  }
+
+  function mergeWorkspaceData(localData, remoteData) {
+    const bookmarks = [...new Set([...(remoteData.bookmarks || []), ...(localData.bookmarks || [])])];
+    const projectMap = new Map();
+    for (const p of remoteData.customProjects || []) {
+      if (p?.id) projectMap.set(p.id, p);
+    }
+    const unsyncedProjects = [];
+    for (const p of localData.customProjects || []) {
+      if (p?.id && !projectMap.has(p.id)) {
+        projectMap.set(p.id, p);
+        unsyncedProjects.push(p);
+      }
+    }
+    const customProjects = Array.from(projectMap.values()).sort((a, b) =>
+      String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+    );
+    return {
+      merged: { bookmarks, customProjects },
+      unsyncedBookmarks: bookmarks.length > (remoteData.bookmarks || []).length,
+      unsyncedProjects
+    };
+  }
+
+  async function syncWorkspaceWithCloud(sessionSnapshot) {
+    const accountKey = getActiveAccountKey();
+    if (!accountKey || !window.OtpVerifier?.syncCloudSession) return;
+    try {
+      let token = sessionSnapshot.cfSessionToken || '';
+      if (!token) {
+        const authRes = await window.OtpVerifier.syncCloudSession(sessionSnapshot);
+        token = authRes?.cfSessionToken || '';
+        if (token && currentSession && getActiveAccountKey() === accountKey) {
+          currentSession.cfSessionToken = token;
+          storageSet(SESSION_KEY, JSON.stringify(currentSession));
+        }
+      }
+      if (!token || !window.OtpVerifier?.fetchCloudWorkspace) return;
+      const remoteRes = await window.OtpVerifier.fetchCloudWorkspace(token);
+      if (!remoteRes?.ok || !currentSession || getActiveAccountKey() !== accountKey) return;
+
+      const localData = loadCustomerData(accountKey);
+      const { merged, unsyncedBookmarks, unsyncedProjects } = mergeWorkspaceData(localData, remoteRes);
+      saveCustomerData(accountKey, merged);
+      renderWorkspace();
+
+      if (unsyncedBookmarks) syncBookmarksToCloud(merged.bookmarks);
+      for (const proj of unsyncedProjects) {
+        window.OtpVerifier.createCloudProject?.(token, proj).catch(() => {});
+      }
+    } catch {
+      // Offline / protected fallback safely uses localStorage cache
+    }
+  }
+
   function getActiveAccountKey() {
     return currentSession?.accountKey || currentSession?.email || currentSession?.phone || '';
   }
@@ -622,6 +682,7 @@
               const latest = loadCustomerData(accountKey);
               latest.bookmarks = latest.bookmarks.filter((item) => item !== id);
               saveCustomerData(accountKey, latest);
+              syncBookmarksToCloud(latest.bookmarks);
               renderWorkspace();
               showToast('Removed from saved projects');
             });
@@ -680,6 +741,9 @@
             const latest = loadCustomerData(accountKey);
             latest.customProjects = latest.customProjects.filter((item) => item.id !== proj.id);
             saveCustomerData(accountKey, latest);
+            if (currentSession?.cfSessionToken && window.OtpVerifier?.deleteCloudProject) {
+              window.OtpVerifier.deleteCloudProject(currentSession.cfSessionToken, proj.id).catch(() => {});
+            }
             renderWorkspace();
             showToast('Project plan deleted');
           });
@@ -708,6 +772,7 @@
         showToast('Project saved to your account!');
       }
       saveCustomerData(accountKey, data);
+      syncBookmarksToCloud(data.bookmarks);
       renderWorkspace();
     });
   });
@@ -716,15 +781,19 @@
     const accountKey = getActiveAccountKey();
     if (!accountKey) return;
     const data = loadCustomerData(accountKey);
-    data.customProjects.unshift({
+    const created = {
       id: `${Date.now()}-${Math.random().toString(16).slice(2, 7)}`,
       title,
       category,
       budget,
       notes,
       createdAt: new Date().toISOString()
-    });
+    };
+    data.customProjects.unshift(created);
     saveCustomerData(accountKey, data);
+    if (currentSession?.cfSessionToken && window.OtpVerifier?.createCloudProject) {
+      window.OtpVerifier.createCloudProject(currentSession.cfSessionToken, created).catch(() => {});
+    }
     renderWorkspace();
   }
 
@@ -819,6 +888,13 @@
       `${est.priceText} • ~${est.days} days`,
       est.summaryText
     );
+    window.OtpVerifier?.saveCloudEstimate?.(currentSession?.cfSessionToken || '', {
+      platform: est.platLabel,
+      features: est.summaryText,
+      speed: estSpeed?.value || 'standard',
+      priceRange: est.priceText,
+      days: est.days
+    }).catch(() => {});
     showToast('Estimate saved to My Projects!');
     document.getElementById('my-workspace')?.scrollIntoView({ behavior: 'smooth' });
   });
@@ -892,6 +968,7 @@
     startIdleWatcher();
     renderWorkspace();
     triggerRevealObserver();
+    syncWorkspaceWithCloud(normalizedSession);
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
@@ -1462,8 +1539,7 @@
     if (
       window.OtpVerifier?.getServerBaseUrl?.() &&
       window.OtpVerifier?.submitContactToServer &&
-      email &&
-      (currentSession?.verificationToken || currentSession?.firebaseIdToken)
+      (email || phone)
     ) {
       window.OtpVerifier.submitContactToServer({
         name,
@@ -1471,11 +1547,12 @@
         email,
         type,
         message,
+        cfSessionToken: currentSession?.cfSessionToken || undefined,
         verificationToken: currentSession?.verificationToken || undefined,
         firebaseIdToken: currentSession?.firebaseIdToken || undefined
       }).then((srvRes) => {
         if (srvRes?.ok) {
-          summary.textContent = `Thanks, ${name}! Your verified inquiry was logged on the server — you can also ping directly via WhatsApp, Email, or Call below.`;
+          summary.textContent = `Thanks, ${name}! Your inquiry is saved in our Cloudflare D1 database — you can also ping directly via WhatsApp, Email, or Call below.`;
         }
       }).catch(() => {});
     }
